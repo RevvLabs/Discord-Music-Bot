@@ -33,7 +33,7 @@ def _is_valid_playlist_link(url: str) -> bool:
 def _is_spotify(url: str) -> bool:
     return "spotify" in url.lower()
 
-_MAX_SONGS = 100
+_MAX_SONGS = 200
 _PAGE_SIZE = 10
 _PLAYLIST_TARGET = 5  # keep this many tracks queued at all times; rest trickles in as songs finish
 
@@ -238,8 +238,13 @@ async def _import_songs_from_link(
     slots: int,
 ) -> tuple[int, int]:
     """
-    Scrape `url` and save up to `slots` songs into the playlist.
+    Scrape `url` and save up to `slots` new songs into the playlist.
     Returns (added, skipped) counts.
+
+    Every song in the link is tried — duplicates don't use up a slot — so
+    re-importing a link that grew still picks up its new songs even when the
+    playlist is nearly full. Stops once `slots` songs were added or the
+    database reports the playlist full.
     """
     added = skipped = 0
 
@@ -248,15 +253,7 @@ async def _import_songs_from_link(
         sp_result = await scrape_spotify_playlist(clean)
         if not sp_result or not sp_result.track_pairs:
             return 0, 0
-        for title, artist in sp_result.track_pairs[:slots]:
-            result = await unified_cache.add_song_to_playlist(playlist_id, user_id, title, artist)
-            if result == "ok":
-                added += 1
-            elif result == "duplicate":
-                skipped += 1
-            elif result == "full":
-                break
-            await asyncio.sleep(0.1)
+        pairs = sp_result.track_pairs
     else:
         # YouTube / generic URL
         try:
@@ -266,17 +263,19 @@ async def _import_songs_from_link(
         if not results:
             return 0, 0
         track_list = results.tracks if isinstance(results, voltricx.Playlist) else results
-        for track in track_list[:slots]:
-            title = track.title or ""
-            author = getattr(track, "author", "") or ""
-            result = await unified_cache.add_song_to_playlist(playlist_id, user_id, title, author)
-            if result == "ok":
-                added += 1
-            elif result == "duplicate":
-                skipped += 1
-            elif result == "full":
-                break
-            await asyncio.sleep(0.1)
+        pairs = [(track.title or "", getattr(track, "author", "") or "") for track in track_list]
+
+    for title, artist in pairs:
+        if added >= slots:
+            break
+        result = await unified_cache.add_song_to_playlist(playlist_id, user_id, title, artist)
+        if result == "ok":
+            added += 1
+        elif result == "duplicate":
+            skipped += 1
+        elif result == "full":
+            break
+        await asyncio.sleep(0.1)
 
     return added, skipped
 

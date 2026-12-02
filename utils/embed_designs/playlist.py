@@ -38,7 +38,7 @@ def song_already_in_playlist() -> discord.ui.LayoutView:
 
 def playlist_full() -> discord.ui.LayoutView:
     return build_basic_layout(
-        description="This playlist is full (100 songs max). Remove some songs first."
+        description="This playlist is full (200 songs max). Remove some songs first."
     )
 
 

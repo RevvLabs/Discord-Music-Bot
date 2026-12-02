@@ -3,6 +3,9 @@ import voltricx
 from voltricx.player import Player
 from utils.logger.mewzik_logger import bot_logger
 
+# Most songs the player queue may hold at once.
+MAX_QUEUE_SIZE = 200
+
 
 class LavaMusic(Player):
     def __init__(self, client: discord.Client, channel: discord.abc.Connectable):
@@ -77,7 +80,7 @@ class LavaMusic(Player):
             bot_logger.debug(
                 "Queue size check",
                 current=current,
-                max=100,
-                ok=current < 100,
+                max=MAX_QUEUE_SIZE,
+                ok=current < MAX_QUEUE_SIZE,
             )
-        return current < 100
+        return current < MAX_QUEUE_SIZE

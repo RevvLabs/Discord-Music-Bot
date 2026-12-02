@@ -26,10 +26,15 @@ def track_info_text(
     )
 
 
+UP_NEXT_LABEL_CHARS = 15
+
+
 def up_next_label(title: str) -> str:
-    """Button label showing the next song; Discord caps labels at 80 chars."""
-    label = f"Next: {title}"
-    return label if len(label) <= 80 else label[:79] + "…"
+    """Short button label for the next song (emoji sits beside it): title cut to 15 chars + '...'."""
+    title = title.strip()
+    if len(title) > UP_NEXT_LABEL_CHARS:
+        title = title[:UP_NEXT_LABEL_CHARS].rstrip() + "..."
+    return title
 
 
 UP_NEXT_PAGE_SIZE = 10

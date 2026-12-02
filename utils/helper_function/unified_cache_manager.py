@@ -1513,7 +1513,7 @@ class UnifiedCacheManager:
     # USER PLAYLISTS CACHING
     # =============================================================================
 
-    _PLAYLIST_MAX_SONGS = 100
+    _PLAYLIST_MAX_SONGS = 200
 
     def _init_playlist_caches(self):
         if not hasattr(self, "_playlists_cache"):
@@ -1648,7 +1648,7 @@ class UnifiedCacheManager:
         Add a song to a playlist. Returns:
           'ok'        — added successfully
           'duplicate' — song already in playlist
-          'full'      — playlist has reached 100 songs
+          'full'      — playlist has reached 200 songs
           'error'     — unexpected error
         """
         if not self.DATABASE_URL:
