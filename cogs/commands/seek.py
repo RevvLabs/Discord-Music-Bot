@@ -13,6 +13,20 @@ from utils.helper_function.auto_delete import schedule_delete
 load_dotenv()
 
 
+def parse_seek_time(value: str) -> int | None:
+    """Seconds for "90", "1:30" or "1:02:30"; None if it isn't a valid time."""
+    parts = value.strip().split(":")
+    if not 1 <= len(parts) <= 3 or not all(p.isdigit() for p in parts):
+        return None
+    nums = [int(p) for p in parts]
+    if any(n >= 60 for n in nums[1:]):
+        return None  # minutes/seconds after the first field must be 0-59
+    seconds = 0
+    for n in nums:
+        seconds = seconds * 60 + n
+    return seconds
+
+
 class Seek(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -30,9 +44,8 @@ class Seek(commands.Cog):
             if not player or not player.playing:
                 return schedule_delete(await ctx.send(view=seek_design.not_playing()))
 
-            try:
-                seconds = int(time)
-            except ValueError:
+            seconds = parse_seek_time(time)
+            if seconds is None:
                 return schedule_delete(await ctx.send(view=seek_design.invalid_input()))
 
             await player.seek(seconds * 1000)

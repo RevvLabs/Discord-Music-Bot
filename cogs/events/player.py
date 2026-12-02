@@ -286,7 +286,11 @@ class SettingsView(discord.ui.LayoutView):
         await self._refresh_panel(interaction)
         # The panel itself looks identical after a shuffle — confirm it explicitly.
         await interaction.followup.send(
-            view=shuffle_design.shuffled(shuffle_design.up_next_titles(self.player.queue)),
+            view=shuffle_design.shuffled(
+                shuffle_design.up_next_titles(self.player.queue),
+                len(self.player.queue),
+                pending_loads.pending_count(self.player.guild.id),
+            ),
             ephemeral=True,
         )
 
@@ -321,10 +325,15 @@ class PlayerView(discord.ui.LayoutView):
         self.bot = bot
         self.player = player
         self.requestor = requestor
+        # AutoPlay picks have no requester (it falls back to the bot itself).
+        is_autoplay = (
+            getattr(track, "recommended", False)
+            and getattr(requestor, "id", None) == getattr(bot.user, "id", None)
+        )
+        self.requester_name = "Autoplay" if is_autoplay else requestor.display_name
         self.track = track
         self.formatted_duration = formatted_duration
         self.platform = platform
-        self.history_index = 0
         self.current_vol = player.volume
         self.player.interaction_view = self
         
@@ -431,7 +440,7 @@ class PlayerView(discord.ui.LayoutView):
                 self.track.uri,
                 self.track.author,
                 self.formatted_duration,
-                self.requestor.display_name,
+                self.requester_name,
                 self.player.volume,
                 autoplay_on,
                 loop_text,
@@ -494,17 +503,9 @@ class PlayerView(discord.ui.LayoutView):
             return False
 
     async def prev_callback(self, interaction: discord.Interaction):
-        history = list(reversed(self.player.queue.history))
-        if not history:
+        from utils.helper_function.music_session import play_previous
+        if await play_previous(self.player) is None:
             return await interaction.response.send_message(view=pc_design.no_previous_track(), ephemeral=True)
-
-        if self.history_index >= len(history):
-            self.history_index = 0
-            return await interaction.response.send_message(view=pc_design.history_reset(), ephemeral=True)
-            
-        previous_track = history[self.history_index]
-        self.history_index += 1
-        await self.player.play(previous_track, replace=True, add_history=False)
         if self.player.paused:
             await self.player.pause(False)
         await interaction.response.defer()
@@ -559,7 +560,6 @@ class PlayerView(discord.ui.LayoutView):
         await self.player.skip()
         if self.player.paused:
             await self.player.pause(False)
-        self.history_index = 0
         await interaction.response.defer()
 
     async def stop_callback(self, interaction: discord.Interaction):
@@ -612,7 +612,7 @@ class PlayerView(discord.ui.LayoutView):
             self.track.uri,
             self.track.author,
             self.formatted_duration,
-            self.requestor.display_name,
+            self.requester_name,
             self.shown_queue_count,
             self.shown_pending_count,
         )

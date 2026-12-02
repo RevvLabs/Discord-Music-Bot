@@ -138,6 +138,12 @@ class ErrorHandler(commands.Cog):
         try:
             print(f"\033[91m[ERROR] Command Error\033[0m: {type(error).__name__}: {error}")
 
+            # No-prefix mode: a chat line that merely starts with a command word
+            # ("volume up guys", "remove that", "profile pls") fails argument
+            # parsing — that's conversation, not a mistyped command. Stay silent.
+            if ctx.prefix == "" and isinstance(error, commands.UserInputError):
+                return
+
             if isinstance(error, CommandOnCooldown):
                 user_id = ctx.author.id
                 if user_id in cooldown_replies:

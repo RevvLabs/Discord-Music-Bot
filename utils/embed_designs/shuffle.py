@@ -2,8 +2,12 @@ import discord
 from utils.helper_function.embed_layout import build_basic_layout
 
 
-def shuffled(up_next: list[str] | None = None) -> discord.ui.LayoutView:
-    description = "### 🔀 Shuffled\nThe queue has been shuffled."
+def shuffled(up_next: list[str] | None = None, queued: int = 0, loading: int = 0) -> discord.ui.LayoutView:
+    if loading:
+        summary = f"Shuffled **{queued}** queued + **{loading}** still loading."
+    else:
+        summary = f"Shuffled **{queued}** queued song{'s' if queued != 1 else ''}."
+    description = f"### 🔀 Shuffled\n{summary}"
     if up_next:
         lines = "\n".join(f"`{i}.` {title[:80]}" for i, title in enumerate(up_next, 1))
         description += f"\n\n**Up next:**\n{lines}"

@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function import pending_loads
 from utils.helper_function.voice_connected import ensure_voice
 from utils.helper_function.pagination import PaginationView
 from utils.helper_function.setup_enforcer import enforce_setup
@@ -32,12 +33,17 @@ class Queue(commands.Cog):
 
         try:
             player: LavaMusic = ctx.guild.voice_client
-            if not player or not player.queue:
+            # Loaded tracks first, then song names still loading in the
+            # background (saved playlists, favorites, Spotify links).
+            pending = pending_loads.pending_titles(ctx.guild.id) if player else []
+            if not player or (not player.queue and not pending):
                 schedule_delete(await ctx.send(view=queue_design.empty_queue()))
                 return
 
+            entries = list(player.queue) + pending
+            loaded_count = len(player.queue)
             chunk_size = 10
-            chunks = [player.queue[i:i + chunk_size] for i in range(0, len(player.queue), chunk_size)]
+            chunks = [entries[i:i + chunk_size] for i in range(0, len(entries), chunk_size)]
 
             def create_embed(view: PaginationView):
                 current_chunk = chunks[view.current_page]
@@ -48,6 +54,18 @@ class Queue(commands.Cog):
 
                 for idx, track in enumerate(current_chunk, start=1):
                     track_index = idx + (view.current_page * chunk_size)
+
+                    if isinstance(track, str):
+                        # Not resolved yet: only the name is known.
+                        name = track if len(track) <= 50 else track[:47] + "..."
+                        container_items.append(discord.ui.TextDisplay(
+                            content=f"**{track_index} - {name}**\n-# Loading…"
+                        ))
+                        if idx < len(current_chunk):
+                            container_items.append(
+                                discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small)
+                            )
+                        continue
 
                     duration_ms = getattr(track, 'length', 0)
                     minutes, seconds = divmod(duration_ms // 1000, 60)
@@ -79,6 +97,10 @@ class Queue(commands.Cog):
                             discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small)
                         )
 
+                if pending:
+                    container_items.append(discord.ui.TextDisplay(
+                        content=f"-# {loaded_count} queued · {len(pending)} still loading"
+                    ))
                 return container_items
 
             view = PaginationView(chunks, create_embed, ctx=ctx)
