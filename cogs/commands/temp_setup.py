@@ -34,20 +34,24 @@ class TempSetup(commands.Cog):
         except Exception:
             pass
 
-    @commands.hybrid_command(name="temp-setup", description="Restrict bot to a text channel and category. Mutually exclusive with /setup.", aliases=["tempsetup", "ts"])
+    @commands.hybrid_command(name="temp-setup", description="Bind bot to a VC category (text channel optional). Mutually exclusive with /setup.", aliases=["tempsetup", "ts"])
     @commands.cooldown(1, 5, BucketType.user)
     @admin_or_owner()
     @is_not_blacklisted()
     @maintenance_check()
-    async def temp_setup(self, ctx, text_channel: discord.TextChannel, category: discord.CategoryChannel):
+    async def temp_setup(self, ctx, category: discord.CategoryChannel, text_channel: discord.TextChannel = None):
         bot_id = self.bot.user.id
         setup_active = await unified_cache.get_channel_set_data(ctx.guild.id, bot_id)
         if setup_active:
             return schedule_delete(await ctx.send(view=ts_design.conflict_setup(), ephemeral=True))
 
-        ok = await unified_cache.set_temp_setup_data(ctx.guild.id, bot_id, text_channel.id, category.id)
+        ok = await unified_cache.set_temp_setup_data(
+            ctx.guild.id, bot_id, text_channel.id if text_channel else None, category.id
+        )
         if ok:
-            schedule_delete(await ctx.send(view=ts_design.setup_done(text_channel.mention, category.name)))
+            schedule_delete(await ctx.send(view=ts_design.setup_done(
+                text_channel.mention if text_channel else None, category.name
+            )))
         else:
             await ctx.send("Failed to save temp setup.", ephemeral=True)
 
@@ -74,9 +78,10 @@ class TempSetup(commands.Cog):
         if not data:
             return schedule_delete(await ctx.send(view=ts_design.no_setup()))
 
-        text_channel = ctx.guild.get_channel(data["text_channel_id"])
+        tc_id = data["text_channel_id"]
+        text_channel = ctx.guild.get_channel(tc_id) if tc_id else None
         category = ctx.guild.get_channel(data["category_id"])
-        tc_mention = text_channel.mention if text_channel else f"<#{data['text_channel_id']}>"
+        tc_mention = (text_channel.mention if text_channel else f"<#{tc_id}>") if tc_id else None
         cat_name = category.name if category else f"ID: {data['category_id']}"
         schedule_delete(await ctx.send(view=ts_design.current_setup(tc_mention, cat_name)))
 

@@ -7,6 +7,7 @@ from utils.check_decorators.maintenance import maintenance_check
 from utils.check_decorators.dj_checker import dj_lockable
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.voice_connected import ensure_can_join
 from discord.ext.commands import BucketType
 import os
 from dotenv import load_dotenv
@@ -32,6 +33,8 @@ class Dedicate(commands.Cog):
         voice_client = ctx.guild.voice_client
         if not voice_client:
             channel = user.voice.channel
+            if not await ensure_can_join(ctx, channel):
+                return False
             player: LavaMusic = await channel.connect(cls=LavaMusic)
             schedule_delete(await ctx.send(view=dedicate_design.joined_voice(channel.name)))
             player.home = ctx.channel

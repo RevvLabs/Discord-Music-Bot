@@ -7,6 +7,7 @@ from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.check_decorators.dj_checker import dj_lockable
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function import pending_loads
 from utils.helper_function.voice_connected import ensure_voice
 from utils.embed_designs import shuffle as shuffle_design
 
@@ -32,7 +33,7 @@ class Shuffle(commands.Cog):
                 await ctx.send(view=shuffle_design.not_playing(), ephemeral=True)
                 return
 
-            player.queue.shuffle()
+            pending_loads.shuffle_queue(player)
             await ctx.send(view=shuffle_design.shuffled(shuffle_design.up_next_titles(player.queue)), ephemeral=True)
         except Exception as e:
             await ctx.send(view=shuffle_design.error(str(e)), ephemeral=True)

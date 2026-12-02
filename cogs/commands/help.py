@@ -397,6 +397,17 @@ COMMAND_INFO = {
             " -btn "
         ],
     },
+    "setprefix": {
+        "description": "` Show or change this server's prefix `",
+        "category": "` Config `",
+        "cooldown": "` 5 second(s) `",
+        "usage": "` -setprefix [new_prefix | reset] `",
+        "examples": [
+            " -setprefix",
+            " -setprefix !",
+            " -setprefix reset",
+        ],
+    },
     "setup": {
         "description": "` setup channels for bot `",
         "category": "` Config `",

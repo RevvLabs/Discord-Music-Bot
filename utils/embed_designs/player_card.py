@@ -12,6 +12,8 @@ def track_info_text(
     author: str,
     duration: str,
     requester_name: str,
+    queue_count: int = 0,
+    pending_count: int = 0,
 ) -> str:
     """Returns the markdown body shown inside the player card."""
     short = title[:50] + ("…" if len(title) > 50 else "")
@@ -19,8 +21,43 @@ def track_info_text(
         f"## {playing_emoji} [{short}]({uri})\n"
         f"> Artist : **{author}**\n"
         f"> Time   : **{duration}**\n"
-        f"> Req    : **{requester_name}**"
+        f"> Req    : **{requester_name}**\n"
+        f"> Queue  : **{queue_text(queue_count, pending_count)}**"
     )
+
+
+def up_next_label(title: str) -> str:
+    """Button label showing the next song; Discord caps labels at 80 chars."""
+    label = f"Next: {title}"
+    return label if len(label) <= 80 else label[:79] + "…"
+
+
+UP_NEXT_PAGE_SIZE = 10
+
+
+def up_next_page(chunks: list[list[str]], page: int, total: int) -> list[discord.ui.Item]:
+    """One page of upcoming song names (names only) for PaginationView."""
+    start = page * UP_NEXT_PAGE_SIZE
+    lines = "\n".join(
+        f"`{start + i}.` {title[:90]}" for i, title in enumerate(chunks[page], start=1)
+    )
+    return [
+        discord.ui.TextDisplay(content=f"## Up Next (Page {page + 1}/{len(chunks)})"),
+        discord.ui.TextDisplay(content=lines),
+        discord.ui.TextDisplay(content=f"-# {total} song{'s' if total != 1 else ''} in queue"),
+    ]
+
+
+def queue_text(queue_count: int, pending_count: int = 0) -> str:
+    """Queue line label: queued songs, plus songs still loading in the background."""
+    if queue_count <= 0 and pending_count <= 0:
+        return "Empty"
+    if queue_count <= 0:
+        return f"{pending_count} loading"
+    text = f"{queue_count} song{'s' if queue_count != 1 else ''} up next"
+    if pending_count > 0:
+        text += f" (+{pending_count} loading)"
+    return text
 
 
 def track_info_text_full(
@@ -34,6 +71,8 @@ def track_info_text_full(
     autoplay_on: bool = False,
     loop_text: str = "",
     filter_text: str = "",
+    queue_count: int = 0,
+    pending_count: int = 0,
 ) -> str:
     """Extended variant used in controls-hidden mode (includes vol/loop/filter)."""
     short = title[:50] + ("…" if len(title) > 50 else "")
@@ -43,6 +82,7 @@ def track_info_text_full(
         f"> Artist : **{author}**\n"
         f"> Time   : **{duration}**\n"
         f"> Req    : **{requester_name}**\n"
+        f"> Queue  : **{queue_text(queue_count, pending_count)}**\n"
         f"> Vol    : **{volume}%**"
         f"{autoplay}{loop_text}{filter_text}"
     )
@@ -171,3 +211,7 @@ def history_reset() -> discord.ui.LayoutView:
 
 def no_track_playing() -> discord.ui.LayoutView:
     return build_basic_layout(description="No track is currently playing.")
+
+
+def queue_empty() -> discord.ui.LayoutView:
+    return build_basic_layout(description="There are no songs up next.")

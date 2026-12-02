@@ -6,7 +6,6 @@ import voltricx
 from voltricx.player import Player
 from utils.helper_function.VoltricxPlayer import LavaMusic
 from utils.helper_function.leaderboard_counter import increment_user_count, increment_user_source
-from utils.helper_function.autoplay_cache import autoplay_cache
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.music_session import end_session, is_247_enabled
 from utils.embed_designs import session as session_design
@@ -154,26 +153,10 @@ class Voltricx_Event(commands.Cog):
         if not player._connected:
             return
 
-        # ── Autoplay smart-queue top-up ───────────────────────────────────────
-        # Use has_session() as the sole gate — stop paths call end_session()
-        # (which stops the autoplay session) before player.stop(), so when reason
-        # is STOPPED the session is gone and this block is skipped automatically.
         guild_id = player.guild.id
         topup_scheduled = False
-        if autoplay_cache.has_session(guild_id):
-            session = autoplay_cache.get_session(guild_id)
-            queue_size = len(player.queue)
-            from cogs.commands.autoplay import _AUTOPLAY_TARGET
-            needed = _AUTOPLAY_TARGET - queue_size
-            if needed > 0:
-                batch = autoplay_cache.advance_session(guild_id, needed)
-                if batch:
-                    requestor = session["requestor"]
-                    asyncio.create_task(self._topup_queue(player, batch, requestor))
-                    topup_scheduled = True
-        # ─────────────────────────────────────────────────────────────────────
 
-        # ── Playlist smart-queue top-up (mirrors the autoplay block above) ─────
+        # ── Playlist smart-queue top-up ─────────────────────────────────────────
         # Each pending song carries its own requestor/engine, so this batch may
         # be a merge of multiple users' "Play All" calls — that's expected.
         from cogs.commands.playlist import (
@@ -203,6 +186,11 @@ class Voltricx_Event(commands.Cog):
             # Don't declare session over yet; the topup task ends it if all resolves fail.
             if topup_scheduled:
                 return
+            # Autoplay on: voltricx is picking the next song itself (cache pick or
+            # recommendation fetch). If it finds nothing, its idle timer fires
+            # on_voltricx_inactive_player, which ends the session there.
+            if player.autoplay == voltricx.AutoPlayMode.enabled:
+                return
             # Nothing left to play. The bot stays in the VC; voltricx's idle timer
             # (inactive_timeout) fires on_voltricx_inactive_player to leave later.
             await end_session(player, reason="finished")
@@ -211,24 +199,6 @@ class Voltricx_Event(commands.Cog):
         """After a top-up batch: if every resolve failed, nothing will play — end the session."""
         if player._connected and not player.playing and player.current is None and player.queue.is_empty:
             await end_session(player, reason="finished")
-
-    async def _topup_queue(self, player: LavaMusic, batch: list, requestor) -> None:
-        """Resolve and add a batch of cached tracks to the player queue (background task)."""
-        from cogs.commands.autoplay import _resolve_track
-        for td in batch:
-            try:
-                await _resolve_track(td, player, requestor)
-                # If player went idle while we were resolving, restart it immediately
-                if not player.playing and not player.queue.is_empty and player.current is None:
-                    try:
-                        next_track = player.queue.get()
-                        await player.play(next_track, replace=False)
-                    except Exception:
-                        pass
-                await asyncio.sleep(0.3)
-            except Exception:
-                continue
-        await self._end_if_still_idle(player)
 
     async def _topup_playlist_queue(self, player: LavaMusic, batch: list) -> None:
         """Resolve and add a batch of playlist songs to the queue one-by-one (background task).

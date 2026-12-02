@@ -132,6 +132,36 @@ class UnifiedCacheManager:
             if conn:
                 await conn.close()
 
+    async def reset_prefix(self, guild_id: int, bot_id: int = 0) -> bool:
+        """
+        Remove a guild+bot custom prefix so the .env PREFIX default applies again.
+        """
+        if not self.DATABASE_URL:
+            print("[ERROR] DATABASE_URL environment variable is not set.")
+            return False
+
+        conn = None
+        try:
+            conn = await asyncpg.connect(self.DATABASE_URL)
+            await conn.execute(
+                "DELETE FROM prefixes WHERE guild_id = $1 AND bot_id = $2",
+                guild_id, bot_id
+            )
+
+            key = (guild_id, bot_id)
+            async with self._lock:
+                self._prefix_cache[key] = self.default_prefix
+                self._prefix_timestamps[key] = asyncio.get_event_loop().time()
+
+            return True
+
+        except Exception as e:
+            print(f"[ERROR] Failed to reset prefix: {e}")
+            return False
+        finally:
+            if conn:
+                await conn.close()
+
     async def invalidate_prefix_cache(self, guild_id: int, bot_id: int = 0) -> None:
         """Remove a specific guild+bot prefix from cache."""
         key = (guild_id, bot_id)
@@ -655,7 +685,7 @@ class UnifiedCacheManager:
             self._temp_setup_timestamps[key] = asyncio.get_event_loop().time()
             return data
 
-    async def set_temp_setup_data(self, guild_id: int, bot_id: int, text_channel_id: int, category_id: int) -> bool:
+    async def set_temp_setup_data(self, guild_id: int, bot_id: int, text_channel_id: int | None, category_id: int) -> bool:
         if not self.DATABASE_URL:
             return False
         conn = None

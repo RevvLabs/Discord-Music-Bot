@@ -10,6 +10,8 @@ from voltricx.exceptions import ChannelTimeoutException
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function import pending_loads
+from utils.helper_function.voice_connected import ensure_can_join
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.spotify_scraper import scrape_spotify_playlist
@@ -45,6 +47,8 @@ class Play(commands.Cog):
 
             if not voice_client:
                 channel = user.voice.channel
+                if not await ensure_can_join(ctx, channel):
+                    return False
                 try:
                     try:
                         await voltricx.Pool.wait_until_ready()
@@ -323,8 +327,6 @@ class Play(commands.Cog):
                     # embed page (free, no API key) and search each track individually.
                     if detected_platform == "spotify" and any(seg in query for seg in ("/playlist/", "/album/")):
                         try:
-                            from collections import deque
-
                             wait_msg = await ctx.send(view=play_design.loading_playlist(None))
 
                             sp_result = await scrape_spotify_playlist(query)
@@ -344,7 +346,8 @@ class Play(commands.Cog):
                                     if not await unified_cache.is_engine_enabled("ytsearch"):
                                         user_engine = "dzsearch"
 
-                                name_queue = deque(sp_result.tracks)
+                                # Registered so /shuffle can reorder songs that haven't loaded yet.
+                                name_queue = pending_loads.register(ctx.guild.id, list(sp_result.tracks), title_of=str)
                                 total_tracks = len(sp_result.tracks)
 
                                 try:
@@ -357,7 +360,7 @@ class Play(commands.Cog):
                                 # ── Find first playable track and start playback immediately ──
                                 first_found = False
                                 while name_queue and not first_found:
-                                    track_name = name_queue.popleft()
+                                    track_name = name_queue.pop(0)
                                     try:
                                         async with LAVALINK_SEARCH_SEM:
                                             result = await voltricx.Playable.search(track_name, source="spsearch")
@@ -385,27 +388,30 @@ class Play(commands.Cog):
                                 if first_found:
                                     # ── Queue the rest in the background (0.75 s per track) ──
                                     async def _bg_fill():
-                                        while name_queue:
-                                            if not player.check_queue_size():
-                                                break
-                                            _track_name = name_queue.popleft()
-                                            try:
-                                                async with LAVALINK_SEARCH_SEM:
-                                                    _result = await voltricx.Playable.search(_track_name, source="spsearch")
-                                                    if not _result:
-                                                        _result = await voltricx.Playable.search(_track_name, source=user_engine)
-                                                if _result:
-                                                    _t = (
-                                                        _result[0]
-                                                        if not isinstance(_result, voltricx.Playlist)
-                                                        else (_result.tracks[0] if _result.tracks else None)
-                                                    )
-                                                    if _t:
-                                                        player.metadata[_t] = {"requestor": ctx.author, "source": "spotify"}
-                                                        player.queue.put(_t)
-                                            except Exception:
-                                                pass
-                                            await asyncio.sleep(0.75)
+                                        try:
+                                            while name_queue:
+                                                if not player.check_queue_size():
+                                                    break
+                                                _track_name = name_queue.pop(0)
+                                                try:
+                                                    async with LAVALINK_SEARCH_SEM:
+                                                        _result = await voltricx.Playable.search(_track_name, source="spsearch")
+                                                        if not _result:
+                                                            _result = await voltricx.Playable.search(_track_name, source=user_engine)
+                                                    if _result:
+                                                        _t = (
+                                                            _result[0]
+                                                            if not isinstance(_result, voltricx.Playlist)
+                                                            else (_result.tracks[0] if _result.tracks else None)
+                                                        )
+                                                        if _t:
+                                                            player.metadata[_t] = {"requestor": ctx.author, "source": "spotify"}
+                                                            player.queue.put(_t)
+                                                except Exception:
+                                                    pass
+                                                await asyncio.sleep(0.75)
+                                        finally:
+                                            pending_loads.release(ctx.guild.id, name_queue)
 
                                     asyncio.create_task(_bg_fill())
 
@@ -418,6 +424,8 @@ class Play(commands.Cog):
                                             total_tracks=total_tracks,
                                             guild_id=ctx.guild.id,
                                         )
+                                else:
+                                    pending_loads.release(ctx.guild.id, name_queue)
                                 return
                         except Exception as sp_err:
                             print(f"\033[91m[ERROR] Spotify playlist scraper error\033[0m: {sp_err}")
