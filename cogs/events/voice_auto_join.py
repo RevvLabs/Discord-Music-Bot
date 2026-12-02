@@ -4,6 +4,7 @@ import asyncio
 import os
 from dotenv import load_dotenv
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.voice_connected import voice_join_problem
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.session_manager import session_manager
 from utils.embed_designs import session as session_design
@@ -22,8 +23,7 @@ class VoiceAutoJoin(commands.Cog):
         return guild.get_channel(channel_data["voice_channel_id"])
 
     async def _connect(self, channel: discord.VoiceChannel):
-        perms = channel.permissions_for(channel.guild.me)
-        if not perms.connect or not perms.speak:
+        if voice_join_problem(channel):
             return
         try:
             await channel.connect(cls=LavaMusic, timeout=30, reconnect=True, self_deaf=True)

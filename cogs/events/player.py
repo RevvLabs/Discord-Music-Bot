@@ -1,9 +1,11 @@
+import asyncio
 import asyncpg
 import discord
 from discord.ext import commands
 from discord.ui import Button
 import voltricx
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function import pending_loads
 from utils.helper_function.user_favorite import add_favorite
 from utils.helper_function.unified_cache_manager import unified_cache
 from emojis import (
@@ -14,6 +16,7 @@ import os
 from dotenv import load_dotenv
 from utils.helper_function.bot_config import EMBED_COLOR
 from utils.embed_designs import player_card as pc_design
+from utils.helper_function.pagination import PaginationView
 from utils.embed_designs import error_handler as err_design
 from utils.check_decorators.dj_checker import dj_check_member
 from utils.helper_function.session_manager import session_manager
@@ -267,10 +270,8 @@ class SettingsView(discord.ui.LayoutView):
     # ── autoplay / shuffle callbacks ──────────────────────────────────────────
 
     async def _autoplay_callback(self, interaction: discord.Interaction):
-        if self.player.autoplay == voltricx.AutoPlayMode.enabled:
-            self.player._autoplay = voltricx.AutoPlayMode.partial
-        else:
-            self.player._autoplay = voltricx.AutoPlayMode.enabled
+        from utils.helper_function.music_session import toggle_autoplay
+        await toggle_autoplay(self.player)
         await self._refresh_panel(interaction)
 
     async def _shuffle_callback(self, interaction: discord.Interaction):
@@ -281,7 +282,7 @@ class SettingsView(discord.ui.LayoutView):
                 view=err_design.dj_role_required(role.name if role else None), ephemeral=True
             )
             return
-        self.player.queue.shuffle()
+        pending_loads.shuffle_queue(self.player)
         await self._refresh_panel(interaction)
         # The panel itself looks identical after a shuffle — confirm it explicitly.
         await interaction.followup.send(
@@ -304,8 +305,18 @@ class SettingsView(discord.ui.LayoutView):
 
 
 class PlayerView(discord.ui.LayoutView):
-    def __init__(self, bot, player: LavaMusic, requestor: discord.Member, track, formatted_duration, platform):
+    # How often the card re-checks the queue length. Saved playlists and Spotify
+    # links fill the queue in the background, so the count changes after send.
+    QUEUE_WATCH_INTERVAL = 3
+
+    def __init__(self, bot, player: LavaMusic, requestor: discord.Member, track, formatted_duration, platform, controls_hidden: bool = False):
         super().__init__()
+        self.controls_hidden = controls_hidden
+        self.shown_queue_count = 0
+        self.shown_pending_count = 0
+        self.shown_queue_state = (0, 0, None)
+        self.message = None  # the card message this view is attached to
+        self._queue_watch_task = None
         self.timeout = None
         self.bot = bot
         self.player = player
@@ -377,20 +388,66 @@ class PlayerView(discord.ui.LayoutView):
         
         self.control_row_2.add_item(self.fav_button)
 
+        # Shows the next song; pressing it lists every upcoming song name.
+        self.up_next_button = Button(label="Next", style=discord.ButtonStyle.secondary)
+        self.up_next_button.callback = self.up_next_callback
+
+    def _queue_state(self):
+        """(queued, still loading, next track) — the card is rebuilt whenever this changes."""
+        return (
+            len(self.player.queue),
+            pending_loads.pending_count(self.player.guild.id),
+            next(iter(self.player.queue), None),
+        )
+
     def _build_ui(self):
         self.clear_items()
 
         self.current_vol = self.player.volume
         self.play_pause_button.emoji = PAUSE if not self.player.paused else PLAY
+        self.shown_queue_state = self._queue_state()
+        self.shown_queue_count, self.shown_pending_count, next_track = self.shown_queue_state
 
-        track_info_content = pc_design.track_info_text(
-            PLAYING,
-            self.track.title,
-            self.track.uri,
-            self.track.author,
-            self.formatted_duration,
-            self.requestor.display_name,
-        )
+        # Up-next button sits beside "Add To Favs" only while something is queued.
+        self.control_row_2.clear_items()
+        self.control_row_2.add_item(self.fav_button)
+        if next_track is not None:
+            self.up_next_button.label = pc_design.up_next_label(next_track.title)
+            self.control_row_2.add_item(self.up_next_button)
+
+        if self.controls_hidden:
+            autoplay_on = self.player.autoplay == voltricx.AutoPlayMode.enabled
+            if self.player.queue.mode == voltricx.QueueMode.loop:
+                loop_text = "\n> Loop : **Track** 🔂"
+            elif self.player.queue.mode == voltricx.QueueMode.loop_all:
+                loop_text = "\n> Loop : **Queue** 🔁"
+            else:
+                loop_text = ""
+            filter_text = f"\n> Filter : **{self.player.filter_name}**" if self.player.filter_status else ""
+
+            track_info_content = pc_design.track_info_text_full(
+                PLAYING,
+                self.track.title,
+                self.track.uri,
+                self.track.author,
+                self.formatted_duration,
+                self.requestor.display_name,
+                self.player.volume,
+                autoplay_on,
+                loop_text,
+                filter_text,
+                self.shown_queue_count,
+                self.shown_pending_count,
+            )
+            self.container = pc_design.build_controls_hidden_container(
+                f"**Playing on {self.platform}** {self.platform_emoji} ",
+                track_info_content,
+                self.track.artwork,
+            )
+            self.add_item(self.container)
+            return
+
+        track_info_content = self._get_track_info_content()
         self.container = pc_design.build_player_container(
             self.header_text,
             track_info_content,
@@ -412,12 +469,12 @@ class PlayerView(discord.ui.LayoutView):
             await interaction.response.send_message(view=pc_design.different_voice(), ephemeral=True)
             return False
 
-        # "Add to Favs" is personal and doesn't affect playback — allow it even in locked sessions.
+        # "Add to Favs" and the up-next list are personal / read-only and don't
+        # affect playback — allow them even in locked sessions.
         # All other buttons (prev, play/pause, next, stop, settings) are music controls.
-        is_fav_button = (
-            interaction.data.get("custom_id") == self.fav_button.custom_id
-            if hasattr(self, "fav_button") and self.fav_button.custom_id
-            else False
+        is_fav_button = interaction.data.get("custom_id") in (
+            self.fav_button.custom_id,
+            self.up_next_button.custom_id,
         )
         if not is_fav_button and not session_manager.is_allowed(interaction.guild.id, interaction.user):
             info = session_manager.get_info(interaction.guild.id)
@@ -452,13 +509,42 @@ class PlayerView(discord.ui.LayoutView):
             await self.player.pause(False)
         await interaction.response.defer()
 
+    def _is_current_card(self) -> bool:
+        """True while this view's message is still the player's live card."""
+        return self.message is not None and getattr(self.player, "msg", None) is self.message
+
     async def update_ui(self):
-        if hasattr(self.player, 'msg') and self.player.msg:
+        if self._is_current_card():
             try:
                 self._build_ui()
-                await self.player.msg.edit(view=self)
+                await self.message.edit(view=self)
             except Exception as e:
                 print(f"Error updating UI: {e}")
+
+    def start_queue_watch(self, message: discord.Message):
+        """Keep the card's queue line in sync until the card is replaced or deleted."""
+        self.message = message
+        if self._queue_watch_task is None or self._queue_watch_task.done():
+            self._queue_watch_task = asyncio.create_task(self._watch_queue())
+
+    async def _watch_queue(self):
+        try:
+            while True:
+                await asyncio.sleep(self.QUEUE_WATCH_INTERVAL)
+                # Stop once a new track's card replaced this one, or the session
+                # ended (end_session / track start both reset player.msg).
+                if not self._is_current_card() or self.player.channel is None:
+                    return
+                if self._queue_state() != self.shown_queue_state:
+                    try:
+                        self._build_ui()
+                        await self.message.edit(view=self)
+                    except discord.NotFound:
+                        return
+                    except discord.HTTPException as e:
+                        print(f"Error updating queue count on player card: {e}")
+        except asyncio.CancelledError:
+            pass
 
     async def play_pause_callback(self, interaction: discord.Interaction):
         if self.player.paused:
@@ -489,6 +575,23 @@ class PlayerView(discord.ui.LayoutView):
         settings_view = SettingsView(player=self.player, main_view=self)
         await interaction.response.send_message(view=settings_view, ephemeral=True)
 
+    async def up_next_callback(self, interaction: discord.Interaction):
+        # Loaded songs first, then the ones still loading, in play order.
+        titles = [t.title for t in self.player.queue]
+        titles += pending_loads.pending_titles(self.player.guild.id)
+        if not titles:
+            return await interaction.response.send_message(view=pc_design.queue_empty(), ephemeral=True)
+
+        size = pc_design.UP_NEXT_PAGE_SIZE
+        chunks = [titles[i:i + size] for i in range(0, len(titles), size)]
+        view = PaginationView(
+            chunks,
+            lambda v: pc_design.up_next_page(chunks, v.current_page, len(titles)),
+            interaction=interaction,
+        )
+        await interaction.response.send_message(view=view, ephemeral=True)
+        view.message = await interaction.original_response()
+
     async def fav_callback(self, interaction: discord.Interaction):
         track = self.player.current
         if not track:
@@ -510,6 +613,8 @@ class PlayerView(discord.ui.LayoutView):
             self.track.author,
             self.formatted_duration,
             self.requestor.display_name,
+            self.shown_queue_count,
+            self.shown_pending_count,
         )
 
 
@@ -528,57 +633,10 @@ class PlayerCard(commands.Cog):
     async def send_track_embed(self, player: LavaMusic, track, formatted_duration, requestor, platform, icon_url):
         try:
             controls_hidden = await self._get_controls_status(player.guild.id)
-            
-            view = PlayerView(self.bot, player, requestor, track, formatted_duration, platform)
-            
-            if controls_hidden:
-                source_lower = str(platform).lower()
-                platform_emoji = ""
-                if "youtube" in source_lower:
-                    platform_emoji = YTMUSIC if "music" in source_lower else YOUTUBE
-                elif "spotify" in source_lower:
-                    platform_emoji = SPOTIFY
-                elif "jiosaavn" in source_lower or "js" in source_lower:
-                    platform_emoji = JIOSAAVN
-                elif "soundcloud" in source_lower:
-                    platform_emoji = SOUNDCLOUD
-                elif "deezer" in source_lower or "dz" in source_lower:
-                    platform_emoji = DEEZER
-                elif "apple" in source_lower:
-                    platform_emoji = APPLE_MUSIC
-                elif "ytdl" in source_lower:
-                    platform_emoji = YTDLP
-
-                header_text = f"**Playing on {platform}** {platform_emoji} "
-                autoplay_on = player.autoplay == voltricx.AutoPlayMode.enabled
-                if player.queue.mode == voltricx.QueueMode.loop:
-                    loop_text = "\n> Loop : **Track** 🔂"
-                elif player.queue.mode == voltricx.QueueMode.loop_all:
-                    loop_text = "\n> Loop : **Queue** 🔁"
-                else:
-                    loop_text = ""
-                filter_text = f"\n> Filter : **{player.filter_name}**" if player.filter_status else ""
-
-                track_info_content = pc_design.track_info_text_full(
-                    PLAYING,
-                    track.title,
-                    track.uri,
-                    track.author,
-                    formatted_duration,
-                    requestor.display_name,
-                    player.volume,
-                    autoplay_on,
-                    loop_text,
-                    filter_text,
-                )
-                new_container = pc_design.build_controls_hidden_container(
-                    header_text, track_info_content, track.artwork
-                )
-                view.clear_items()
-                view.add_item(new_container)
-                view.container = new_container
+            view = PlayerView(self.bot, player, requestor, track, formatted_duration, platform, controls_hidden)
 
             player.msg = await player.home.send(view=view)
+            view.start_queue_watch(player.msg)
             return player.msg.id
         except Exception as e:
             print(f"Error sending track info: {e}")

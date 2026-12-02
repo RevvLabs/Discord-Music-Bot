@@ -71,13 +71,16 @@ async def enforce_setup(ctx, embed_color=None):
         except Exception:
             is_primary = True
 
-        # Text channel is no longer mandatory — any channel inside the temp
-        # category works (the VC's own text chat or any category text channel).
-        if getattr(ctx.channel, "category_id", None) != category_id:
+        # Any channel inside the temp category works (VC chats included), plus
+        # the optional bound text channel even if it sits outside the category.
+        if not temp_noprefix.channel_allowed(ctx.channel, temp_data):
             if is_primary:
                 category = ctx.guild.get_channel(category_id)
                 cat_name = category.name if category else f"<#{category_id}>"
-                await ctx.reply(view=ts_design.wrong_category(cat_name))
+                text_channel = ctx.guild.get_channel(text_channel_id) if text_channel_id else None
+                await ctx.reply(view=ts_design.wrong_temp_channel(
+                    cat_name, text_channel.mention if text_channel else None
+                ))
             return False
 
         user_vc = ctx.author.voice.channel if ctx.author.voice else None

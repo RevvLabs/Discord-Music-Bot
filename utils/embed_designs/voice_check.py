@@ -12,3 +12,7 @@ def bot_not_connected() -> discord.ui.LayoutView:
 
 def different_voice() -> discord.ui.LayoutView:
     return build_basic_layout(description="You need to be in the same voice channel as me to use this command.")
+
+
+def cannot_join(reason: str) -> discord.ui.LayoutView:
+    return build_basic_layout(description=reason)

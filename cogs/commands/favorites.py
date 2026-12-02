@@ -5,6 +5,8 @@ from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.user_favorite import get_favorites, remove_favorite
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function import pending_loads
+from utils.helper_function.voice_connected import ensure_can_join
 import voltricx
 import asyncio
 from discord.ext.commands import BucketType
@@ -65,30 +67,40 @@ async def add_favorites_to_queue(ctx, player, favorites, bot):
         await player.pause(False)
 
     # Phase 2: queue everything after the first track in the background
-    remaining = favorites[first_idx + 1:]
+    # Registered so /shuffle can reorder songs that haven't loaded yet.
+    remaining = pending_loads.register(
+        player.guild.id, list(favorites[first_idx + 1:]), title_of=lambda fav: fav[1]
+    )
+
+    async def _load_one(url):
+        tracks = await voltricx.Playable.search(url)
+        if not tracks:
+            return
+        if isinstance(tracks, voltricx.Playlist):
+            for track in tracks.tracks[:100]:
+                if hasattr(player, "check_queue_size") and not player.check_queue_size():
+                    break
+                player.metadata[track] = {"requestor": ctx.author, "source": track.source}
+                player.queue.put(track)
+                await asyncio.sleep(0.2)
+        else:
+            t = tracks[0]
+            player.metadata[t] = {"requestor": ctx.author, "source": t.source}
+            player.queue.put(t)
+            await asyncio.sleep(0.2)
 
     async def _bg_fill():
-        for url, _title in remaining:
-            if hasattr(player, "check_queue_size") and not player.check_queue_size():
-                break
-            try:
-                tracks = await voltricx.Playable.search(url)
-                if not tracks:
+        try:
+            while remaining:
+                if hasattr(player, "check_queue_size") and not player.check_queue_size():
+                    break
+                url, _title = remaining.pop(0)
+                try:
+                    await _load_one(url)
+                except Exception:
                     continue
-                if isinstance(tracks, voltricx.Playlist):
-                    for track in tracks.tracks[:100]:
-                        if hasattr(player, "check_queue_size") and not player.check_queue_size():
-                            break
-                        player.metadata[track] = {"requestor": ctx.author, "source": track.source}
-                        player.queue.put(track)
-                        await asyncio.sleep(0.2)
-                else:
-                    t = tracks[0]
-                    player.metadata[t] = {"requestor": ctx.author, "source": t.source}
-                    player.queue.put(t)
-                    await asyncio.sleep(0.2)
-            except Exception:
-                continue
+        finally:
+            pending_loads.release(player.guild.id, remaining)
 
     asyncio.create_task(_bg_fill())
     return len(favorites)
@@ -186,6 +198,8 @@ class PlayBatchSelect(discord.ui.Select):
                 except AttributeError:
                     pass
                 channel = user.voice.channel
+                if not await ensure_can_join(ctx, channel, send=interaction.followup.send):
+                    return
                 player = await channel.connect(cls=LavaMusic, timeout=45, reconnect=True, self_deaf=True)
                 player.home = ctx.channel
 
@@ -259,6 +273,8 @@ class PlayFavoriteDropdown(discord.ui.Select):
                 except AttributeError:
                     pass
                 channel = user.voice.channel
+                if not await ensure_can_join(ctx, channel, send=interaction.followup.send):
+                    return
                 player = await channel.connect(cls=LavaMusic, timeout=45, reconnect=True, self_deaf=True)
                 player.home = ctx.channel
 
@@ -384,6 +400,8 @@ class PaginationView(discord.ui.LayoutView):
                 except AttributeError:
                     pass
                 channel = user.voice.channel
+                if not await ensure_can_join(ctx, channel, send=interaction.followup.send):
+                    return
                 player = await channel.connect(cls=LavaMusic, timeout=45, reconnect=True, self_deaf=True)
                 player.home = ctx.channel
 

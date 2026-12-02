@@ -8,6 +8,8 @@ from dotenv import load_dotenv
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function import pending_loads
+from utils.helper_function.voice_connected import ensure_can_join
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.ratelimit import LAVALINK_SEARCH_SEM
@@ -87,6 +89,8 @@ async def _ensure_voice(ctx: commands.Context, interaction: discord.Interaction 
 
     vc = guild.voice_client
     if not vc:
+        if not await ensure_can_join(ctx, user.voice.channel, send=send):
+            return None
         try:
             player: LavaMusic = await user.voice.channel.connect(
                 cls=LavaMusic, timeout=45, reconnect=True, self_deaf=True
@@ -188,24 +192,34 @@ async def _start_playlist_playback(
         pass
 
     # Phase 2: resolve the rest of the initial batch (up to target) in the background
-    rest_of_batch = tagged[resolved_index + 1 : resolved_index + _PLAYLIST_TARGET]
+    rest_of_batch = pending_loads.register(
+        guild_id,
+        tagged[resolved_index + 1 : resolved_index + _PLAYLIST_TARGET],
+        title_of=lambda song: song[0],
+    )
     session["remaining"].extend(tagged[resolved_index + _PLAYLIST_TARGET :])
 
     async def _bg_fill_batch():
-        for title, author, req, eng in rest_of_batch:
-            if hasattr(player, "check_queue_size") and not player.check_queue_size():
-                break
-            q = f"{title} {author}".strip() if author else title.strip()
-            t = await _resolve_one(q, eng)
-            if not t and author:
-                t = await _resolve_one(title.strip(), eng)
-            if t:
-                player.metadata[t] = {"requestor": req, "source": t.source}
-                player.queue.put(t)
-            await asyncio.sleep(0.3)
+        try:
+            while rest_of_batch:
+                if hasattr(player, "check_queue_size") and not player.check_queue_size():
+                    break
+                title, author, req, eng = rest_of_batch.pop(0)
+                q = f"{title} {author}".strip() if author else title.strip()
+                t = await _resolve_one(q, eng)
+                if not t and author:
+                    t = await _resolve_one(title.strip(), eng)
+                if t:
+                    player.metadata[t] = {"requestor": req, "source": t.source}
+                    player.queue.put(t)
+                await asyncio.sleep(0.3)
+        finally:
+            pending_loads.release(guild_id, rest_of_batch)
 
     if rest_of_batch:
         asyncio.create_task(_bg_fill_batch())
+    else:
+        pending_loads.release(guild_id, rest_of_batch)
 
     # Phase 3: if nothing was parked on the tail, drop the empty reservation so
     # a later play_all cold-starts cleanly instead of appending into limbo.
@@ -721,11 +735,6 @@ class PlaylistDetailView(discord.ui.LayoutView):
         user_engine = await unified_cache.get_user_engine(interaction.user.id) or "ytsearch"
         if not await unified_cache.is_engine_enabled(user_engine):
             user_engine = "ytsearch"
-
-        # Mutually exclusive with autoplay — kill any lingering autoplay session
-        # for this guild so it can't reactivate later and inject stale tracks.
-        from utils.helper_function.autoplay_cache import autoplay_cache
-        autoplay_cache.stop_session(interaction.guild.id)
 
         songs = self.songs or await unified_cache.get_playlist_songs(self.playlist_id)
         if not songs:

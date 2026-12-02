@@ -34,6 +34,18 @@ _pending_tasks: set[asyncio.Task] = set()
 _NOTIFY_COOLDOWN = 10.0  # seconds
 
 
+def channel_allowed(channel, temp_data: dict) -> bool:
+    """
+    A temp bot listens in any channel inside its category (including the VC
+    chats of the category's voice channels) and, if one was bound, the temp
+    text channel — which may live outside the category.
+    """
+    if getattr(channel, "category_id", None) == temp_data["category_id"]:
+        return True
+    text_channel_id = temp_data.get("text_channel_id")
+    return text_channel_id is not None and channel.id == text_channel_id
+
+
 def _first_token(content: str) -> str:
     content = (content or "").strip()
     return content.split()[0].lower() if content else ""
@@ -87,15 +99,15 @@ async def resolve(bot, message: discord.Message) -> str | None:
         guild = message.guild
         me = bot.user.id if bot.user else 0
 
-        # 1. Only temp-setup bots. Text channel isn't mandatory — accept any
-        #    channel inside the temp category (VC's own chat or any category
-        #    text channel). The bot is always bound to the category.
+        # 1. Only temp-setup bots, and only in a channel the temp setup listens
+        #    in: anything inside the category (VC chats included) or the
+        #    optional bound text channel.
         temp_data = await unified_cache.get_temp_setup_data(guild.id, me)
         if not temp_data:
             return None
         text_channel_id = temp_data["text_channel_id"]
         category_id = temp_data["category_id"]
-        if getattr(message.channel, "category_id", None) != category_id:
+        if not channel_allowed(message.channel, temp_data):
             return None
 
         # 2. Author must be in a VC inside the configured category.

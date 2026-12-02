@@ -12,12 +12,6 @@ def not_in_voice() -> discord.ui.LayoutView:
     )
 
 
-def no_permissions(channel_mention: str) -> discord.ui.LayoutView:
-    return build_basic_layout(
-        description=f"### Error\n**I don't have the necessary permissions to join or speak in {channel_mention}.**"
-    )
-
-
 def already_active(channel_name: str) -> discord.ui.LayoutView:
     return build_basic_layout(description=f"### Error\n**I am already active in VC {channel_name}.**")
 

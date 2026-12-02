@@ -36,6 +36,30 @@ class LavaMusic(Player):
                 source=self.source,
             )
 
+    # ``home`` is the text channel player cards and queue messages are posted to.
+    # Commands set it to the channel they were run in; refuse a channel the bot
+    # can't post in and keep the previous one, so later cards don't error out.
+    @property
+    def home(self):
+        return getattr(self, "_home", None)
+
+    @home.setter
+    def home(self, channel) -> None:
+        current = getattr(self, "_home", None)
+        if channel is not None and current is not None and channel != current:
+            from utils.helper_function.voice_connected import text_post_problem
+            problem = text_post_problem(channel)
+            if problem:
+                if bot_logger.enabled:
+                    bot_logger.debug(
+                        "Player home unchanged — bot can't post in new channel",
+                        guild_id=getattr(self.guild, "id", "unknown"),
+                        channel_id=channel.id,
+                        reason=problem,
+                    )
+                return
+        self._home = channel
+
     def cleanup(self) -> None:
         # voltricx calls cleanup() at the end of every player teardown: /stop,
         # /disconnect, being kicked/moved out, failed voice reconnect. Once the

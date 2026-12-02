@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.voice_connected import ensure_can_join
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.bot_config import EMBED_COLOR
 from utils.embed_designs import join as join_design
@@ -31,15 +32,14 @@ class Join(commands.Cog):
         channel = ctx.author.voice.channel
         player = ctx.guild.voice_client
 
-        permissions = channel.permissions_for(ctx.guild.me)
-        if not permissions.connect or not permissions.speak:
-            return schedule_delete(await ctx.send(view=join_design.no_permissions(channel.mention)))
-
         if player and player.channel != channel:
             return schedule_delete(await ctx.send(view=join_design.already_active(player.channel.name)))
 
         if player and player.channel == channel:
             return schedule_delete(await ctx.send(view=join_design.already_here(channel.mention)))
+
+        if not await ensure_can_join(ctx, channel):
+            return
 
         try:
             await channel.connect(cls=LavaMusic)

@@ -2,8 +2,8 @@ import discord
 from discord.ext import commands, tasks
 import voltricx
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.voice_connected import voice_join_problem
 from utils.helper_function.unified_cache_manager import unified_cache
-from utils.helper_function.autoplay_cache import autoplay_cache
 from utils.helper_function.music_session import end_session, is_247_enabled, reset_player_state
 from utils.embed_designs.voltricx_events import rejoin_failed
 import asyncpg
@@ -250,6 +250,8 @@ class AutoStop(commands.Cog):
         voice_channel = guild.get_channel(channel_data["voice_channel_id"])
         if not voice_channel or not isinstance(voice_channel, discord.VoiceChannel):
             return
+        if voice_join_problem(voice_channel):
+            return
 
         self._rejoin_attempts[guild.id] = self._rejoin_attempts.get(guild.id, 0) + 1
         self._rejoin_in_progress.add(guild.id)
@@ -292,7 +294,6 @@ class AutoStop(commands.Cog):
         for node in voltricx.Pool.nodes().values():
             player: LavaMusic = node.players.get(guild.id)
             if player:
-                autoplay_cache.stop_session(guild.id)
                 from cogs.commands.playlist import stop_playlist_session
                 stop_playlist_session(guild.id)
                 try:
