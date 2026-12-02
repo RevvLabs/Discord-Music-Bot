@@ -210,10 +210,6 @@ def no_previous_track() -> discord.ui.LayoutView:
     return build_basic_layout(description="No previous track to play.")
 
 
-def history_reset() -> discord.ui.LayoutView:
-    return build_basic_layout(description="No more tracks found in history. Index reset.")
-
-
 def no_track_playing() -> discord.ui.LayoutView:
     return build_basic_layout(description="No track is currently playing.")
 

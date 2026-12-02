@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.music_session import play_previous
 from utils.helper_function.voice_connected import ensure_voice
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.bot_config import EMBED_COLOR
@@ -31,15 +32,11 @@ class Previous(commands.Cog):
 
         player: LavaMusic = ctx.guild.voice_client
 
-        if len(player.queue.history) < 2:
-            schedule_delete(await ctx.send(view=prev_design.no_history()))
-            return
-
         try:
-            _current = player.queue.history.pop()
-            previous_track = player.queue.history.pop()
-            player.queue.put_at_front(previous_track)
-            await player.skip(force=True)
+            previous_track = await play_previous(player)
+            if previous_track is None:
+                schedule_delete(await ctx.send(view=prev_design.no_history()))
+                return
             schedule_delete(await ctx.send(view=prev_design.playing_previous(previous_track.title)))
         except Exception as e:
             schedule_delete(await ctx.send(view=prev_design.error(str(e))))

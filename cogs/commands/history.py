@@ -32,13 +32,16 @@ class History(commands.Cog):
             schedule_delete(await ctx.send(view=history_design.no_player()))
             return
 
-        raw_history = list(getattr(player.queue, "history", []))
-        if not raw_history:
+        # The newest history entry is the song playing now — list only the
+        # songs played before it, most recent first, capped at 10.
+        current = player.current
+        tracks = [
+            t for t in reversed(list(player.queue.history or []))
+            if current is None or t.identifier != current.identifier
+        ][:10]
+        if not tracks:
             schedule_delete(await ctx.send(view=history_design.empty_history()))
             return
-
-        # Most recent first, cap at 10
-        tracks = list(reversed(raw_history))[:10]
         schedule_delete(await ctx.send(view=history_design.history_list(tracks)))
 
 

@@ -3,11 +3,12 @@ from utils.helper_function.embed_layout import build_basic_layout
 
 
 def seeked(seconds: int) -> discord.ui.LayoutView:
-    return build_basic_layout(description=f"### Seeked\nJumped to **{seconds}** seconds in the track.")
+    minutes, secs = divmod(seconds, 60)
+    return build_basic_layout(description=f"### Seeked\nJumped to **{minutes}:{secs:02}** in the track.")
 
 
 def invalid_input() -> discord.ui.LayoutView:
-    return build_basic_layout(description="### Invalid Input\nPlease provide a valid number of seconds.")
+    return build_basic_layout(description="### Invalid Input\nUse seconds or minutes:seconds, e.g. `90` or `1:30`.")
 
 
 def not_playing() -> discord.ui.LayoutView:

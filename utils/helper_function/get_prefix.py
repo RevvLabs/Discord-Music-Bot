@@ -61,10 +61,49 @@ async def _no_prefix_active(bot, message) -> bool:
         return False
 
 
+# Commands whose input is purely numeric, and how many numbers they take.
+_NUMERIC_COMMANDS = {"volume": 1, "seek": 1, "remove": 1, "move": 2}
+
+
+def _is_number(command_name: str, arg: str) -> bool:
+    if command_name == "seek":  # seek also takes a time: 1:30, 1:02:30
+        from cogs.commands.seek import parse_seek_time
+        return parse_seek_time(arg) is not None
+    return arg.isdigit()
+
+
+def _bare_command_allowed(bot, content: str) -> bool:
+    """
+    Guard no-prefix mode against ordinary chat:
+      • a command that takes no input (skip, stop, pause, queue, join, ...) only
+        runs bare when the message is the command word alone — "stop talking"
+        or "skip this level lol" is just chat;
+      • a numeric command (volume, seek, move, remove) only runs bare when it is
+        followed by exactly its numbers — "volume 50" yes, "volume up guys" or
+        "remove 2 songs pls" no.
+    Other commands that take input (play, search, ...) are unaffected.
+    """
+    words = (content or "").split()
+    if not words:
+        return False
+    command = bot.get_command(words[0].lower())
+    if command is None:
+        return False
+    args = words[1:]
+    expected = _NUMERIC_COMMANDS.get(command.name)
+    if expected is not None:
+        return len(args) == expected and all(_is_number(command.name, a) for a in args)
+    return not args or bool(command.clean_params)
+
+
 async def get_prefix(bot, message):
     if message.guild:
         bot_id = bot.user.id if bot.user else 0
         prefix = await unified_cache.get_prefix(message.guild.id, bot_id)
+        # Checked first so chat never reaches the no-prefix paths (temp setup
+        # would otherwise claim a VC for "join the game").
+        if not _bare_command_allowed(bot, message.content):
+            return commands.when_mentioned_or(prefix)(bot, message)
         if await _no_prefix_active(bot, message):
             # Empty prefix LAST so the real prefix is still matched first
             # (e.g. "-skip" resolves via "-", not via the empty prefix).

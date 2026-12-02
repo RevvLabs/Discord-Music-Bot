@@ -218,14 +218,6 @@ async def _lavalyrics_current(player, guild_id: int) -> str | None:
         return None
 
 
-async def _lavalyrics_encoded(node, encoded: str) -> str | None:
-    try:
-        data = await node.request("GET", "/v4/lyrics", params={"track": encoded, "skipTrackSource": "true"})
-        return _parse_lavalyrics(data) if data else None
-    except Exception:
-        return None
-
-
 async def _lrclib_for_track(
     session: aiohttp.ClientSession,
     title: str,
@@ -311,104 +303,66 @@ class Lyrics(commands.Cog):
             self._cache.pop(next(iter(self._cache)), None)
         self._cache[key] = (text, title, time.monotonic() + _CACHE_TTL)
 
-    @commands.hybrid_command(name="lyrics", description="Show lyrics for the current song or a search query.", aliases=["ly", "lyric"])
+    @commands.hybrid_command(name="lyrics", description="Show lyrics for the current song.", aliases=["ly", "lyric"])
     @commands.cooldown(1, 5, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()
-    async def lyrics(self, ctx: commands.Context, *, query: str = None):
-        # Current-track lyrics require being in the bot's VC; explicit-query
-        # lookups are read-only and allowed from anywhere.
-        if not query and not await ensure_voice(ctx):
+    async def lyrics(self, ctx: commands.Context):
+        # Lyrics are always for the song playing in the user's VC — no input.
+        if not await ensure_voice(ctx):
             return
 
         await ctx.defer()
 
         player: LavaMusic = ctx.guild.voice_client
-
-        # Nothing playing and no query → no search to run.
-        if not query and (not player or not player.current):
+        if not player or not player.current:
             await ctx.send(view=nothing_playing())
             return
 
+        track = player.current
+        display_title = track.title
         text = None
-        display_title = query or (player.current.title if player and player.current else "this track")
 
         # Send a live "searching" message immediately; we edit THIS same message
         # once the lookup finishes (found → lyrics, miss → not-found).
         status_msg = await ctx.send(view=searching(display_title))
 
-        # Build a cache key up front so repeat lookups skip the network entirely.
-        if query:
-            cache_key = f"q:{query.lower().strip()}"
-        elif player and player.current:
-            tr = player.current
-            cache_key = f"t:{(tr.title or '').lower()}|{(tr.author or '').lower()}|{tr.length // 1000}"
-        else:
-            cache_key = None
-
-        cached = self._cache_get(cache_key) if cache_key else None
+        # Cache key per track so repeat lookups skip the network entirely.
+        cache_key = f"t:{(track.title or '').lower()}|{(track.author or '').lower()}|{track.length // 1000}"
+        cached = self._cache_get(cache_key)
         if cached:
             text, ctitle = cached
             if ctitle:
                 display_title = ctitle
-
-        session = self._session
-        if not cached:
+        else:
             try:
-                if not query:
-                    track = player.current
-                    display_title = track.title
-                    print(f"{ORANGE}[lyrics]{RESET} source={track.source!r} title={track.title!r} author={track.author!r} length={track.length} plugin_info={track.plugin_info}")
-                    text, found = await _lrclib_for_track(session, track.title, track.author, track.length)
-                    print(f"{ORANGE}[lyrics]{RESET} lrclib result: found={found!r} has_text={bool(text)}")
-                    if found:
-                        display_title = found
-                    if not text:
-                        text = await _lavalyrics_current(player, ctx.guild.id)
-                        print(f"{ORANGE}[lyrics]{RESET} lavalyrics fallback: has_text={bool(text)}")
-                else:
-                    lrc_lyrics, lrc_title = await _fetch_by_query(session, query)
-                    if lrc_lyrics:
-                        text = lrc_lyrics
-                        if lrc_title:
-                            display_title = lrc_title
-
-                    if not text and player:
-                        yt_result = await player.node.load_tracks(f"ytmsearch:{query}")
-                        tracks = getattr(yt_result, "tracks", None)
-                        if tracks:
-                            t = tracks[0]
-                            display_title = t.title
-                            lrc_text, lrc_found = await _lrclib_for_track(session, t.title, t.author, t.length)
-                            if lrc_text:
-                                text = lrc_text
-                                if lrc_found:
-                                    display_title = lrc_found
-                            else:
-                                text = await _lavalyrics_encoded(player.node, t.encoded)
+                print(f"{ORANGE}[lyrics]{RESET} source={track.source!r} title={track.title!r} author={track.author!r} length={track.length} plugin_info={track.plugin_info}")
+                text, found = await _lrclib_for_track(self._session, track.title, track.author, track.length)
+                print(f"{ORANGE}[lyrics]{RESET} lrclib result: found={found!r} has_text={bool(text)}")
+                if found:
+                    display_title = found
+                if not text:
+                    text = await _lavalyrics_current(player, ctx.guild.id)
+                    print(f"{ORANGE}[lyrics]{RESET} lavalyrics fallback: has_text={bool(text)}")
             except Exception:
                 pass
 
             # Cache positive results only.
-            if cache_key and text and text.strip():
+            if text and text.strip():
                 self._cache_put(cache_key, text, display_title)
 
         if not text or not text.strip():
             await status_msg.edit(view=lyrics_not_found(display_title))
             return
 
-        text = _to_hinglish(text)
-        chunks = _chunk_lyrics(text)
+        chunks = _chunk_lyrics(_to_hinglish(text))
 
-        # Current-track lyrics (no query) are tied to the playing song: keep the
-        # buttons alive with no timeout, and auto-delete when the song ends.
-        track_linked = not query
-        view = LyricsPaginationView(chunks, display_title, ctx, persistent=track_linked)
+        # Lyrics are tied to the playing song: keep the buttons alive with no
+        # timeout, and auto-delete when the song ends.
+        view = LyricsPaginationView(chunks, display_title, ctx, persistent=True)
         await status_msg.edit(view=view)
         view.message = status_msg
-        if track_linked:
-            self._active.setdefault(ctx.guild.id, []).append((status_msg, view))
-
+        self._active.setdefault(ctx.guild.id, []).append((status_msg, view))
 
 async def setup(bot) -> None:
     await bot.add_cog(Lyrics(bot))

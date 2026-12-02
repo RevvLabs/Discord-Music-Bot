@@ -3,7 +3,7 @@ python-dotenv
 asyncpg
 psutil
 jishaku
-voltricx
+voltricx>=1.0.2
 PyNaCl
 davey
 unidecode

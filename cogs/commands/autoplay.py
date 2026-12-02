@@ -2,9 +2,9 @@
 Autoplay command — toggles autoplay on/off, exactly like the AutoPlay button
 in the player card's settings panel (see music_session.toggle_autoplay).
 
-When on and the queue runs dry, voltricx plays a random song from its
-HyperCache (songs people searched/played recently), falling back to
-recommendations when the cache is empty.
+When on and the queue runs dry, voltricx keeps playing songs similar to recent
+ones (Deezer / Spotify recommendations and YouTube mixes), using a random
+cached song only as a last resort.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class AutoPlay(commands.Cog):
 
     @commands.hybrid_command(
         name="autoplay",
-        description="Toggle autoplay: keep playing random cached songs when the queue ends.",
+        description="Toggle autoplay: keep playing similar songs when the queue ends.",
         aliases=["auto", "ap"],
     )
     @commands.cooldown(1, 5, BucketType.user)

@@ -5,7 +5,7 @@ from utils.helper_function.embed_layout import build_basic_layout
 def autoplay_on() -> discord.ui.LayoutView:
     return build_basic_layout(
         description="▶ Autoplay is **on**. When the queue ends I'll keep playing "
-                    "random songs from recently played music."
+                    "songs similar to what you've been listening to."
     )
 
 

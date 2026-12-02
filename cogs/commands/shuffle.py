@@ -34,7 +34,11 @@ class Shuffle(commands.Cog):
                 return
 
             pending_loads.shuffle_queue(player)
-            await ctx.send(view=shuffle_design.shuffled(shuffle_design.up_next_titles(player.queue)), ephemeral=True)
+            await ctx.send(view=shuffle_design.shuffled(
+                shuffle_design.up_next_titles(player.queue),
+                len(player.queue),
+                pending_loads.pending_count(player.guild.id),
+            ), ephemeral=True)
         except Exception as e:
             await ctx.send(view=shuffle_design.error(str(e)), ephemeral=True)
 

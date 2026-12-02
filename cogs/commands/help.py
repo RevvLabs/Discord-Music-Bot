@@ -91,7 +91,7 @@ COMMAND_INFO = {
         ],
     },
      "autoplay": {
-        "description": "` Auto Plays toggle on or off `",
+        "description": "` Toggle autoplay: keep playing similar songs when the queue ends `",
         "category": "` Music `",
         "cooldown": "` 3 second(s) `",
         "usage": "` -autoplay `",
@@ -244,8 +244,9 @@ COMMAND_INFO = {
         "description": "` Seeks to a specific time in the song `",
         "category": "` Music `",
         "cooldown": "` 3 second(s) `",
-        "usage": "`-seek <time>`",
+        "usage": "`-seek <seconds | m:ss>`",
         "examples": [
+            " -seek 90",
             " -seek 1:30",
             " -sk 1:30"
         ],
@@ -485,14 +486,13 @@ COMMAND_INFO = {
         ],
     },
     "lyrics": {
-        "description": "`Show lyrics for the current song or a search query`",
+        "description": "`Show lyrics for the current song`",
         "category": "` Music `",
         "cooldown": "` 5 second(s) `",
-        "usage": "`-lyrics [query]`",
+        "usage": "`-lyrics`",
         "examples": [
             " -lyrics",
-            " -lyrics Dior Shubh",
-            " -lyrics Angli Ghumai Jaata Ne"
+            " -ly"
         ],
     },
 
@@ -557,10 +557,10 @@ class HelpDropdown(discord.ui.Select):
                 {"name": "volume",      "description": "Adjust the playback volume"},
                 {"name": "favorite",    "description": "Play all your saved favourite songs"},
                 {"name": "savefav",     "description": "Save the current song (or queue) to favourites"},
-                {"name": "autoplay",    "description": "Toggle autoplay on/off"},
+                {"name": "autoplay",    "description": "Keep playing similar songs when the queue ends"},
                 {"name": "playlist",    "description": "Manage your personal playlists"},
                 {"name": "history",     "description": "Show the last 10 tracks played this session"},
-                {"name": "lyrics",      "description": "Show lyrics for the current song or a search query"},
+                {"name": "lyrics",      "description": "Show lyrics for the current song"},
             ]
             content = "## Music Commands\n"
             content += "General music playback commands available to everyone.\n\n"
