@@ -9,7 +9,7 @@ from voltricx.exceptions import ChannelTimeoutException
 
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
-from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.VoltricxPlayer import LavaMusic, MAX_QUEUE_SIZE
 from utils.helper_function import pending_loads
 from utils.helper_function.voice_connected import ensure_can_join
 from utils.helper_function.setup_enforcer import enforce_setup
@@ -637,7 +637,7 @@ class Play(commands.Cog):
             if isinstance(tracks, voltricx.Playlist):
                 
                 t_list = getattr(tracks, "tracks", [])
-                tracks_to_add = t_list[:100] if len(t_list) > 100 else t_list
+                tracks_to_add = t_list[:MAX_QUEUE_SIZE]
 
                 wait_msg = await ctx.send(view=play_design.loading_playlist(None))
 

@@ -389,7 +389,7 @@ class PlayerView(discord.ui.LayoutView):
         self.control_row_2.add_item(self.fav_button)
 
         # Shows the next song; pressing it lists every upcoming song name.
-        self.up_next_button = Button(label="Next", style=discord.ButtonStyle.secondary)
+        self.up_next_button = Button(emoji="📜", style=discord.ButtonStyle.secondary)
         self.up_next_button.callback = self.up_next_callback
 
     def _queue_state(self):

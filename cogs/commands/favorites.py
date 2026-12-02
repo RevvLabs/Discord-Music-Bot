@@ -4,7 +4,7 @@ from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.user_favorite import get_favorites, remove_favorite
-from utils.helper_function.VoltricxPlayer import LavaMusic
+from utils.helper_function.VoltricxPlayer import LavaMusic, MAX_QUEUE_SIZE
 from utils.helper_function import pending_loads
 from utils.helper_function.voice_connected import ensure_can_join
 import voltricx
@@ -77,7 +77,7 @@ async def add_favorites_to_queue(ctx, player, favorites, bot):
         if not tracks:
             return
         if isinstance(tracks, voltricx.Playlist):
-            for track in tracks.tracks[:100]:
+            for track in tracks.tracks[:MAX_QUEUE_SIZE]:
                 if hasattr(player, "check_queue_size") and not player.check_queue_size():
                     break
                 player.metadata[track] = {"requestor": ctx.author, "source": track.source}
@@ -148,13 +148,13 @@ class RemoveFavoriteDropdown(discord.ui.Select):
 
 
 class PlayBatchSelect(discord.ui.Select):
-    """Lets the user pick a 100-song block from their full favorites list."""
+    """Lets the user pick a queue-sized block of songs from their full favorites list."""
 
     def __init__(self, parent_view):
         total = len(parent_view.favorites)
         options = []
-        for start in range(0, min(total, 2500), 100):
-            end = min(start + 100, total)
+        for start in range(0, min(total, 25 * MAX_QUEUE_SIZE), MAX_QUEUE_SIZE):
+            end = min(start + MAX_QUEUE_SIZE, total)
             options.append(
                 discord.SelectOption(
                     label=f"#{start + 1} – #{end}",
@@ -163,7 +163,7 @@ class PlayBatchSelect(discord.ui.Select):
                 )
             )
         super().__init__(
-            placeholder="Queue a block of 100 songs…",
+            placeholder=f"Queue a block of {MAX_QUEUE_SIZE} songs…",
             min_values=1,
             max_values=1,
             options=options[:25],
@@ -181,7 +181,7 @@ class PlayBatchSelect(discord.ui.Select):
             return
 
         start = int(self.values[0])
-        end = min(start + 100, len(self.parent_view.favorites))
+        end = min(start + MAX_QUEUE_SIZE, len(self.parent_view.favorites))
         batch = self.parent_view.favorites[start:end]
 
         currently_loading.add(user_id)
