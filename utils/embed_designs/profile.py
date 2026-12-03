@@ -9,10 +9,13 @@ def db_error(msg: str) -> discord.ui.LayoutView:
 def card_text_fallback(
     display_name: str,
     badge: str,
+    listening_rank: str,
     total_songs: int,
     listening_time: str,
+    global_rank,
     server_rank,
     server_songs: int,
+    server_listening_time: str,
     fav_count: int,
     playlist_count: int,
     top_sources: list,
@@ -20,16 +23,19 @@ def card_text_fallback(
 ) -> discord.ui.LayoutView:
     """Text-only profile, used when image uploads are blocked for the guild."""
     rank_str = f"#{server_rank}" if server_rank else "N/A"
-    src_lines = "\n".join(f"- **{s}** — {c:,}" for s, c in top_sources[:3]) or "- _no data_"
+    global_str = f"#{global_rank}" if global_rank else "N/A"
+    src_lines = "\n".join(f"- **{s}** — {c:,}" for s, c in top_sources) or "- _no data_"
     desc = (
-        f"**{display_name}** · *{badge}*\n"
+        f"**{display_name}** · *{badge}* · *{listening_rank}*\n"
         f"--- \n"
-        f"**Overall**\n"
+        f"**Global**\n"
         f"- Listening time: {listening_time}\n"
-        f"- Songs streamed: {total_songs:,}\n\n"
+        f"- Songs streamed: {total_songs:,}\n"
+        f"- Rank: {global_str}\n\n"
         f"**In {guild_name[:30]}**\n"
-        f"- Rank: {rank_str}\n"
-        f"- Songs here: {server_songs:,}\n\n"
+        f"- Listening time: {server_listening_time}\n"
+        f"- Songs here: {server_songs:,}\n"
+        f"- Rank: {rank_str}\n\n"
         f"**Library**\n"
         f"- Favorites: {fav_count:,}\n"
         f"- Playlists: {playlist_count:,}\n\n"

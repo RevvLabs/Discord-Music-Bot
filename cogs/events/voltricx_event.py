@@ -1,4 +1,5 @@
 import asyncio
+import time
 from typing import Any
 import discord
 from discord.ext import commands
@@ -67,8 +68,11 @@ class Voltricx_Event(commands.Cog):
 
         platform, icon_url = self.platform_data.get(source, ("Unknown", " "))
 
-        # Track play count, listening minutes, and source per user
+        # Track play count and source per user; listening minutes are credited
+        # when the song ends (see _credit_listening_time).
+        await self._credit_listening_time(player)
         if requestor and not getattr(requestor, 'bot', True):
+            player.listen_session = (track, time.monotonic(), player.guild.id, requestor.id)
             try:
                 await increment_user_count(player.guild.id, requestor.id, count=1)
             except Exception:
@@ -135,9 +139,34 @@ class Voltricx_Event(commands.Cog):
         print(f"\033[92m[INFO] Track Started\033[0m: {track.title} in {player.guild.name} (Source: {track.source})")
 
     @commands.Cog.listener()
+    async def _credit_listening_time(self, player: LavaMusic) -> None:
+        """
+        Add the minutes the last song actually played to its requester's
+        user_counts row. Wall-clock time since it started, capped at the song's
+        length, so skips count only what was heard. Called on track end and
+        defensively on the next track start, and runs at most once per song.
+        """
+        session = getattr(player, "listen_session", None)
+        if not session:
+            return
+        player.listen_session = None
+        track, started, guild_id, user_id = session
+        elapsed_ms = (time.monotonic() - started) * 1000
+        length = getattr(track, "length", 0) or 0
+        if length > 0:
+            elapsed_ms = min(elapsed_ms, length)
+        minutes = elapsed_ms / 60000
+        if minutes < 0.05:  # under 3 s: ignore instant skips
+            return
+        try:
+            await increment_user_count(guild_id, user_id, count=0, minutes=minutes)
+        except Exception:
+            pass
+
     async def on_voltricx_track_end(self, player: LavaMusic, track: voltricx.Playable, reason: str):
         if player is None or player.queue is None:
             return
+        await self._credit_listening_time(player)
 
         # Normalise reason to a plain uppercase string regardless of whether
         # voltricx passes a string or an enum object.

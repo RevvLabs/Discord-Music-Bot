@@ -25,6 +25,9 @@ class LavaMusic(Player):
         self.session_active = False
         self.msg = None  # current now-playing card message
         self._destroy_dispatched = False
+        # (track, start monotonic time, guild_id, user_id) of the song now
+        # playing, used to credit listening minutes when it ends.
+        self.listen_session = None
 
         if bot_logger.enabled:
             guild_id = getattr(self.guild, "id", "unknown") if self.guild else "unknown"
