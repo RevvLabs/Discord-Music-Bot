@@ -109,6 +109,15 @@ class Voltricx_Event(commands.Cog):
                 await self.handle_voltricx_exception(e, "Track Start - Message Deletion")
 
 
+        # Voice-channel status first: the card below may wait for the queue to settle.
+        try:
+            voice_channel = player.channel
+            await voice_channel.edit(status=f"♪ **{track.title}** - {track.author}")
+        except discord.DiscordException as e:
+            await self.handle_voltricx_exception(e, "Track Start - Channel Status Update")
+
+        print(f"\033[92m[INFO] Track Started\033[0m: {track.title} in {player.guild.name} (Source: {track.source})")
+
         if not hasattr(player, 'home') or player.home is None:
             return
 
@@ -140,14 +149,6 @@ class Voltricx_Event(commands.Cog):
             except discord.Forbidden:
                 if hasattr(requestor, 'send'):
                     await requestor.send(f"Missing permission: Send Messages in #{player.home.name}. Please grant the bot this permission.")
-            
-        try:
-            voice_channel = player.channel
-            await voice_channel.edit(status=f"♪ **{track.title}** - {track.author}")
-        except discord.DiscordException as e:
-            await self.handle_voltricx_exception(e, "Track Start - Channel Status Update")
-        
-        print(f"\033[92m[INFO] Track Started\033[0m: {track.title} in {player.guild.name} (Source: {track.source})")
 
     def _credit_listening_time(self, player: LavaMusic) -> None:
         """

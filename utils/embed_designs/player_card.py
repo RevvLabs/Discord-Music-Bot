@@ -13,7 +13,6 @@ def track_info_text(
     duration: str,
     requester_name: str,
     queue_count: int = 0,
-    pending_count: int = 0,
 ) -> str:
     """Returns the markdown body shown inside the player card."""
     short = title[:50] + ("…" if len(title) > 50 else "")
@@ -22,7 +21,7 @@ def track_info_text(
         f"> Artist : **{author}**\n"
         f"> Time   : **{duration}**\n"
         f"> Req    : **{requester_name}**\n"
-        f"> Queue  : **{queue_text(queue_count, pending_count)}**"
+        f"> Queue  : **{queue_text(queue_count)}**"
     )
 
 
@@ -53,16 +52,11 @@ def up_next_page(chunks: list[list[str]], page: int, total: int) -> list[discord
     ]
 
 
-def queue_text(queue_count: int, pending_count: int = 0) -> str:
-    """Queue line label: queued songs, plus songs still loading in the background."""
-    if queue_count <= 0 and pending_count <= 0:
-        return "Empty"
+def queue_text(queue_count: int) -> str:
+    """Queue line label. Counts every upcoming song, loaded or still loading."""
     if queue_count <= 0:
-        return f"{pending_count} loading"
-    text = f"{queue_count} song{'s' if queue_count != 1 else ''} up next"
-    if pending_count > 0:
-        text += f" (+{pending_count} loading)"
-    return text
+        return "Empty"
+    return f"{queue_count} song{'s' if queue_count != 1 else ''} up next"
 
 
 def track_info_text_full(
@@ -77,7 +71,6 @@ def track_info_text_full(
     loop_text: str = "",
     filter_text: str = "",
     queue_count: int = 0,
-    pending_count: int = 0,
 ) -> str:
     """Extended variant used in controls-hidden mode (includes vol/loop/filter)."""
     short = title[:50] + ("…" if len(title) > 50 else "")
@@ -87,7 +80,7 @@ def track_info_text_full(
         f"> Artist : **{author}**\n"
         f"> Time   : **{duration}**\n"
         f"> Req    : **{requester_name}**\n"
-        f"> Queue  : **{queue_text(queue_count, pending_count)}**\n"
+        f"> Queue  : **{queue_text(queue_count)}**\n"
         f"> Vol    : **{volume}%**"
         f"{autoplay}{loop_text}{filter_text}"
     )
