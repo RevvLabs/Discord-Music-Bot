@@ -10,7 +10,6 @@
     <style>
       .w { fill: none; stroke: url(#g); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 18 12; animation: f 3s linear infinite; }
       @keyframes f { to { stroke-dashoffset: -60; } }
-      @media (prefers-reduced-motion: reduce) { .w { animation: none; } }
     </style>
   </defs>
   <path class="w" d="M0 14 C 80 2, 160 26, 240 14 S 400 2, 480 14 S 640 26, 720 14 S 880 2, 960 14 S 1120 26, 1280 14"/>
