@@ -659,7 +659,10 @@ class PlayerCard(commands.Cog):
         try:
             await self._wait_for_queue_to_settle(player)
             # Skipped while waiting: the new song's start sends its own card.
-            if player.current is not track:
+            # Compare by value: voltricx builds a new Playable for the track-start
+            # event, so it is never the same object as player.current.
+            # (Playable.__eq__ matches on encoded / identifier.)
+            if player.current is None or player.current != track:
                 return None
 
             controls_hidden = await self._get_controls_status(player.guild.id)
