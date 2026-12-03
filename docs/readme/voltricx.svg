@@ -37,7 +37,6 @@
       .chipbg.c2 { animation-delay: -1s; } .chipbg.c3 { animation-delay: -2s; }
       .chipbg.c4 { animation-delay: -3s; } .chipbg.c5 { animation-delay: -4s; } .chipbg.c6 { animation-delay: -5s; }
       @keyframes chip { 0%,100% { fill-opacity: .12; } 50% { fill-opacity: .3; } }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
     </style>
   </defs>
 

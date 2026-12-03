@@ -28,7 +28,6 @@
 
       .press { animation: press 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
       @keyframes press { 0%,86%,100% { fill: #3a3c43; } 90% { fill: #4e5058; } }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
     </style>
   </defs>
 

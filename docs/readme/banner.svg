@@ -42,7 +42,6 @@
       .fade  { animation: rise .9s ease-out both; }
       .fade.d1 { animation-delay: .15s; } .fade.d2 { animation-delay: .3s; }
       @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
     </style>
   </defs>
 
