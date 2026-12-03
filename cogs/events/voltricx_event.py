@@ -13,6 +13,22 @@ from utils.embed_designs import session as session_design
 from utils.embed_designs import voltricx_events as vx_design
 from .player import PlayerCard
 
+# Strong refs for fire-and-forget stats writes (asyncio keeps only weak refs).
+_background_tasks: set[asyncio.Task] = set()
+
+
+def _background(coro) -> None:
+    """Run a stats write without blocking the caller; errors are logged, not raised."""
+    async def runner():
+        try:
+            await coro
+        except Exception as e:
+            print(f"[91m[ERROR] Stats write failed[0m: {e}")
+
+    task = asyncio.create_task(runner())
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+
 
 class Voltricx_Event(commands.Cog):
     def __init__(self, bot):
@@ -69,18 +85,13 @@ class Voltricx_Event(commands.Cog):
         platform, icon_url = self.platform_data.get(source, ("Unknown", " "))
 
         # Track play count and source per user; listening minutes are credited
-        # when the song ends (see _credit_listening_time).
-        await self._credit_listening_time(player)
+        # when the song ends (see _credit_listening_time). Stats are written in
+        # the background so a slow database never delays playback or the card.
+        self._credit_listening_time(player)
         if requestor and not getattr(requestor, 'bot', True):
             player.listen_session = (track, time.monotonic(), player.guild.id, requestor.id)
-            try:
-                await increment_user_count(player.guild.id, requestor.id, count=1)
-            except Exception:
-                pass
-            try:
-                await increment_user_source(requestor.id, platform)
-            except Exception:
-                pass
+            _background(increment_user_count(player.guild.id, requestor.id, count=1))
+            _background(increment_user_source(requestor.id, platform))
         
         # A track is playing → a music session is running until end_session().
         player.session_active = True
@@ -138,13 +149,13 @@ class Voltricx_Event(commands.Cog):
         
         print(f"\033[92m[INFO] Track Started\033[0m: {track.title} in {player.guild.name} (Source: {track.source})")
 
-    @commands.Cog.listener()
-    async def _credit_listening_time(self, player: LavaMusic) -> None:
+    def _credit_listening_time(self, player: LavaMusic) -> None:
         """
         Add the minutes the last song actually played to its requester's
         user_counts row. Wall-clock time since it started, capped at the song's
         length, so skips count only what was heard. Called on track end and
         defensively on the next track start, and runs at most once per song.
+        The DB write runs in the background.
         """
         session = getattr(player, "listen_session", None)
         if not session:
@@ -158,15 +169,13 @@ class Voltricx_Event(commands.Cog):
         minutes = elapsed_ms / 60000
         if minutes < 0.05:  # under 3 s: ignore instant skips
             return
-        try:
-            await increment_user_count(guild_id, user_id, count=0, minutes=minutes)
-        except Exception:
-            pass
+        _background(increment_user_count(guild_id, user_id, count=0, minutes=minutes))
 
+    @commands.Cog.listener()
     async def on_voltricx_track_end(self, player: LavaMusic, track: voltricx.Playable, reason: str):
         if player is None or player.queue is None:
             return
-        await self._credit_listening_time(player)
+        self._credit_listening_time(player)
 
         # Normalise reason to a plain uppercase string regardless of whether
         # voltricx passes a string or an enum object.

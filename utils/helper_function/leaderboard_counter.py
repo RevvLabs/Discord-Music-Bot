@@ -179,8 +179,12 @@ async def increment_user_count(guild_id, user_id, count=1, minutes=0.0):
                 batch_len=len(_batch_data),
             )
 
-        if len(_batch_data) >= _batch_size:
-            await _process_batch()
+        flush = len(_batch_data) >= _batch_size
+
+    # Flush outside the lock: _process_batch takes _batch_lock itself and
+    # asyncio.Lock is not re-entrant (flushing inside it deadlocked forever).
+    if flush:
+        await _process_batch()
 
 
 async def _process_source_batch():
@@ -244,6 +248,9 @@ async def increment_user_source(user_id: int, source: str):
 
     async with _batch_lock:
         _source_batch_data[(user_id, source)] += 1
-        if len(_source_batch_data) >= _batch_size:
-            await _process_source_batch()
+        flush = len(_source_batch_data) >= _batch_size
+
+    # Flush outside the lock (see increment_user_count).
+    if flush:
+        await _process_source_batch()
 
