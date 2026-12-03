@@ -308,6 +308,15 @@ class SettingsView(discord.ui.LayoutView):
         await self._refresh_panel(interaction)
 
 
+# Player-card button cooldown: 1 press per 3 s per button. Playback buttons are
+# shared per server (one skip blocks everyone's skip for 3 s); personal buttons
+# (favorite, up-next list, settings panel) are per user in that server.
+# Keyed by role, not custom_id: every new card gets fresh random custom_ids,
+# which would otherwise reset the cooldown on each song.
+_SERVER_WIDE_BUTTONS = {"prev", "play_pause", "next", "stop"}
+_BUTTON_COOLDOWN = commands.CooldownMapping.from_cooldown(1, 3, lambda key: key)
+
+
 class PlayerView(discord.ui.LayoutView):
     # How often the card re-checks the queue length. Saved playlists and Spotify
     # links fill the queue in the background, so the count changes after send.
@@ -317,7 +326,8 @@ class PlayerView(discord.ui.LayoutView):
         super().__init__()
         self.controls_hidden = controls_hidden
         self.shown_queue_count = 0
-        self.shown_queue_state = (0, None)
+        self.shown_queue_state = (0, None, None)
+        self.shown_session_owner = None
         self.message = None  # the card message this view is attached to
         self._queue_watch_task = None
         self.timeout = None
@@ -397,18 +407,26 @@ class PlayerView(discord.ui.LayoutView):
         self.control_row_2.add_item(self.fav_button)
 
         # Shows the next song; pressing it lists every upcoming song name.
-        self.up_next_button = Button(emoji="📜", style=discord.ButtonStyle.secondary)
+        # Custom emoji from this bot's emojis.py (UP_NEXT); 📜 when unset/empty,
+        # so bots without the entry keep working.
+        import emojis as _bot_emojis
+        self.up_next_button = Button(
+            emoji=getattr(_bot_emojis, "UP_NEXT", "") or "📜", style=discord.ButtonStyle.secondary
+        )
         self.up_next_button.callback = self.up_next_callback
 
     def _queue_state(self):
         """
-        (upcoming songs, next track) — the card is edited only when this changes.
-        Upcoming counts loaded AND still-loading songs, so a song moving from
-        "loading" into the queue changes nothing a user can see.
+        (upcoming songs, next track, session owner) — the card is edited only
+        when this changes. Upcoming counts loaded AND still-loading songs, so a
+        song moving from "loading" into the queue changes nothing a user can see.
+        The session owner is set while the music session is locked.
         """
+        info = session_manager.get_info(self.player.guild.id)
         return (
             len(self.player.queue) + pending_loads.pending_count(self.player.guild.id),
             next(iter(self.player.queue), None),
+            info.owner_name if info else None,
         )
 
     def _build_ui(self):
@@ -417,7 +435,7 @@ class PlayerView(discord.ui.LayoutView):
         self.current_vol = self.player.volume
         self.play_pause_button.emoji = PAUSE if not self.player.paused else PLAY
         self.shown_queue_state = self._queue_state()
-        self.shown_queue_count, next_track = self.shown_queue_state
+        self.shown_queue_count, next_track, self.shown_session_owner = self.shown_queue_state
 
         # Up-next button sits beside "Add To Favs" only while something is queued.
         self.control_row_2.clear_items()
@@ -453,6 +471,7 @@ class PlayerView(discord.ui.LayoutView):
                 f"**Playing on {self.platform}** {self.platform_emoji} ",
                 track_info_content,
                 self.track.artwork,
+                session_owner=self.shown_session_owner,
             )
             self.add_item(self.container)
             return
@@ -464,6 +483,7 @@ class PlayerView(discord.ui.LayoutView):
             self.track.artwork,
             self.control_row_1,
             self.control_row_2,
+            session_owner=self.shown_session_owner,
         )
         self.add_item(self.container)
 
@@ -491,6 +511,27 @@ class PlayerView(discord.ui.LayoutView):
             owner_name = info.owner_name if info else "a DJ"
             await interaction.response.send_message(
                 view=session_design.session_locked(owner_name), ephemeral=True
+            )
+            return False
+
+        # Anti-spam: 3 s per button (server-wide for playback, per user otherwise).
+        cid = interaction.data.get("custom_id")
+        roles = {
+            self.prev_button.custom_id: "prev",
+            self.play_pause_button.custom_id: "play_pause",
+            self.next_button.custom_id: "next",
+            self.stop_button.custom_id: "stop",
+            self.settings_button.custom_id: "settings",
+            self.fav_button.custom_id: "favorite",
+            self.up_next_button.custom_id: "up_next",
+        }
+        role = roles.get(cid, cid)
+        who = "server" if role in _SERVER_WIDE_BUTTONS else interaction.user.id
+        bucket = _BUTTON_COOLDOWN.get_bucket((interaction.guild.id, who, role))
+        retry_after = bucket.update_rate_limit() if bucket else None
+        if retry_after:
+            await interaction.response.send_message(
+                view=pc_design.button_cooldown(retry_after), ephemeral=True
             )
             return False
 
@@ -630,34 +671,26 @@ class PlayerCard(commands.Cog):
             print(f"Controls status check error: {e}")
             return False
 
-    # The song is already playing; the card waits for the queue to settle so
-    # it goes out once, already showing the right "up next" count and song.
-    SETTLE_QUIET = 1.5   # seconds the queue must stay unchanged
-    SETTLE_MAX = 5.0     # never hold the card longer than this
-    SETTLE_STEP = 0.25
+    # The song is already playing. The queue line counts queued + still-loading
+    # songs, so loading never changes it; the only thing worth waiting for is
+    # the next song (for the up-next button) when nothing is queued yet.
+    NEXT_SONG_MAX_WAIT = 2.0
+    NEXT_SONG_STEP = 0.1
 
-    async def _wait_for_queue_to_settle(self, player: LavaMusic) -> None:
-        """Return once nothing is loading, or the queue stopped changing."""
-        if not pending_loads.pending_count(player.guild.id):
-            return  # nothing loading in the background: send right away
-
-        def state():
-            return len(player.queue), pending_loads.pending_count(player.guild.id)
-
+    async def _wait_for_next_song(self, player: LavaMusic) -> None:
+        """Return as soon as a next song is queued, nothing is loading, or 2 s pass."""
         loop = asyncio.get_running_loop()
-        start = last_change = loop.time()
-        last = state()
-        while loop.time() - start < self.SETTLE_MAX:
-            await asyncio.sleep(self.SETTLE_STEP)
-            now, current = loop.time(), state()
-            if current != last:
-                last, last_change = current, now
-            elif now - last_change >= self.SETTLE_QUIET:
-                return
+        deadline = loop.time() + self.NEXT_SONG_MAX_WAIT
+        while (
+            not player.queue
+            and pending_loads.pending_count(player.guild.id)
+            and loop.time() < deadline
+        ):
+            await asyncio.sleep(self.NEXT_SONG_STEP)
 
     async def send_track_embed(self, player: LavaMusic, track, formatted_duration, requestor, platform, icon_url):
         try:
-            await self._wait_for_queue_to_settle(player)
+            await self._wait_for_next_song(player)
             # Skipped while waiting: the new song's start sends its own card.
             # Compare by value: voltricx builds a new Playable for the track-start
             # event, so it is never the same object as player.current.

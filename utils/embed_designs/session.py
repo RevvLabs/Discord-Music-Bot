@@ -232,3 +232,27 @@ def not_session_owner() -> discord.ui.LayoutView:
     view = discord.ui.LayoutView()
     view.add_item(container)
     return view
+
+
+def members_updated(done: list[str], skipped: list[tuple[str, str]], action: str) -> discord.ui.LayoutView:
+    """Summary after adding/removing people from the session panel.
+
+    done: names that were added/removed. skipped: (name, reason) pairs.
+    action: "Added" or "Removed".
+    """
+    lines = []
+    if done:
+        lines.append(f"**{action}:** " + ", ".join(done))
+    for name, reason in skipped:
+        lines.append(f"**{name}** — {reason}")
+    if not lines:
+        lines.append("Nothing changed.")
+    container = discord.ui.Container(
+        discord.ui.TextDisplay(content="## 👥 Session Members"),
+        discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+        discord.ui.TextDisplay(content="\n".join(lines)),
+        accent_color=EMBED_COLOR,
+    )
+    view = discord.ui.LayoutView()
+    view.add_item(container)
+    return view
