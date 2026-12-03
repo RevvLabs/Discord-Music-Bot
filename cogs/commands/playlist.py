@@ -13,7 +13,7 @@ from utils.helper_function.voice_connected import ensure_can_join
 from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.ratelimit import LAVALINK_SEARCH_SEM
-from utils.helper_function.spotify_scraper import scrape_spotify_playlist
+from utils.helper_function.spotify_scraper import fetch_spotify_playlist_full
 from utils.helper_function.bot_config import EMBED_COLOR
 from utils.logger.mewzik_logger import bot_logger
 from utils.embed_designs import playlist as pl_design
@@ -250,7 +250,8 @@ async def _import_songs_from_link(
 
     if _is_spotify(url):
         clean = url.split("?")[0]
-        sp_result = await scrape_spotify_playlist(clean)
+        # Embed scraper; only playlists that hit its 100-track cap use the Web API.
+        sp_result = await fetch_spotify_playlist_full(clean)
         if not sp_result or not sp_result.track_pairs:
             return 0, 0
         pairs = sp_result.track_pairs
