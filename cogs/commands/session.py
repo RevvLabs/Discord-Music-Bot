@@ -20,6 +20,9 @@ class SessionView(discord.ui.LayoutView):
         super().__init__(timeout=120)
         self.ctx = ctx
         self.message: discord.Message | None = None
+        # Bumped on every rebuild. Discord keeps a dropdown's last picks on screen
+        # while its custom_id is unchanged, so each refresh uses fresh ids.
+        self._rev = 0
         self._build(is_locked)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -32,6 +35,7 @@ class SessionView(discord.ui.LayoutView):
 
     def _build(self, is_locked: bool):
         self.clear_items()
+        self._rev += 1
 
         info = session_manager.get_info(self.ctx.guild.id)
         members = self._member_names(info) if info else []
@@ -92,7 +96,7 @@ class SessionView(discord.ui.LayoutView):
                 placeholder="➕ Add people to the session…",
                 min_values=1,
                 max_values=25,
-                custom_id="session_add_users",
+                custom_id=f"session_add_users:{self._rev}",
             )
             add_select.callback = self._add_callback
             self._add_select = add_select
@@ -107,7 +111,7 @@ class SessionView(discord.ui.LayoutView):
                     min_values=1,
                     max_values=len(shown),
                     options=[discord.SelectOption(label=name[:100], value=str(uid)) for uid, name in shown],
-                    custom_id="session_remove_users",
+                    custom_id=f"session_remove_users:{self._rev}",
                 )
                 remove_select.callback = self._remove_callback
                 self._remove_select = remove_select
