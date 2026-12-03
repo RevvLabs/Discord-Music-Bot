@@ -317,8 +317,7 @@ class PlayerView(discord.ui.LayoutView):
         super().__init__()
         self.controls_hidden = controls_hidden
         self.shown_queue_count = 0
-        self.shown_pending_count = 0
-        self.shown_queue_state = (0, 0, None)
+        self.shown_queue_state = (0, None)
         self.message = None  # the card message this view is attached to
         self._queue_watch_task = None
         self.timeout = None
@@ -402,10 +401,13 @@ class PlayerView(discord.ui.LayoutView):
         self.up_next_button.callback = self.up_next_callback
 
     def _queue_state(self):
-        """(queued, still loading, next track) — the card is rebuilt whenever this changes."""
+        """
+        (upcoming songs, next track) — the card is edited only when this changes.
+        Upcoming counts loaded AND still-loading songs, so a song moving from
+        "loading" into the queue changes nothing a user can see.
+        """
         return (
-            len(self.player.queue),
-            pending_loads.pending_count(self.player.guild.id),
+            len(self.player.queue) + pending_loads.pending_count(self.player.guild.id),
             next(iter(self.player.queue), None),
         )
 
@@ -415,7 +417,7 @@ class PlayerView(discord.ui.LayoutView):
         self.current_vol = self.player.volume
         self.play_pause_button.emoji = PAUSE if not self.player.paused else PLAY
         self.shown_queue_state = self._queue_state()
-        self.shown_queue_count, self.shown_pending_count, next_track = self.shown_queue_state
+        self.shown_queue_count, next_track = self.shown_queue_state
 
         # Up-next button sits beside "Add To Favs" only while something is queued.
         self.control_row_2.clear_items()
@@ -446,7 +448,6 @@ class PlayerView(discord.ui.LayoutView):
                 loop_text,
                 filter_text,
                 self.shown_queue_count,
-                self.shown_pending_count,
             )
             self.container = pc_design.build_controls_hidden_container(
                 f"**Playing on {self.platform}** {self.platform_emoji} ",
@@ -614,7 +615,6 @@ class PlayerView(discord.ui.LayoutView):
             self.formatted_duration,
             self.requester_name,
             self.shown_queue_count,
-            self.shown_pending_count,
         )
 
 
@@ -630,8 +630,38 @@ class PlayerCard(commands.Cog):
             print(f"Controls status check error: {e}")
             return False
 
+    # The song is already playing; the card waits for the queue to settle so
+    # it goes out once, already showing the right "up next" count and song.
+    SETTLE_QUIET = 1.5   # seconds the queue must stay unchanged
+    SETTLE_MAX = 5.0     # never hold the card longer than this
+    SETTLE_STEP = 0.25
+
+    async def _wait_for_queue_to_settle(self, player: LavaMusic) -> None:
+        """Return once nothing is loading, or the queue stopped changing."""
+        if not pending_loads.pending_count(player.guild.id):
+            return  # nothing loading in the background: send right away
+
+        def state():
+            return len(player.queue), pending_loads.pending_count(player.guild.id)
+
+        loop = asyncio.get_running_loop()
+        start = last_change = loop.time()
+        last = state()
+        while loop.time() - start < self.SETTLE_MAX:
+            await asyncio.sleep(self.SETTLE_STEP)
+            now, current = loop.time(), state()
+            if current != last:
+                last, last_change = current, now
+            elif now - last_change >= self.SETTLE_QUIET:
+                return
+
     async def send_track_embed(self, player: LavaMusic, track, formatted_duration, requestor, platform, icon_url):
         try:
+            await self._wait_for_queue_to_settle(player)
+            # Skipped while waiting: the new song's start sends its own card.
+            if player.current is not track:
+                return None
+
             controls_hidden = await self._get_controls_status(player.guild.id)
             view = PlayerView(self.bot, player, requestor, track, formatted_duration, platform, controls_hidden)
 
