@@ -7,6 +7,9 @@ NEXT = "<:uo_next:1329064200315867208>"
 STOP = "<:casper_stop:1329066399133466724>"
 SETTINGS = "<:Gear:1329066466946846800>"
 FAVORITE = "<a:fav:1418094647074361464>"
+# Up-next button on the player card. Paste a custom emoji ("<:name:id>");
+# leave empty to use the default 📜.
+UP_NEXT = ""
 
 #-------------------------- ENGINE EMOJIS --------------------------------
 

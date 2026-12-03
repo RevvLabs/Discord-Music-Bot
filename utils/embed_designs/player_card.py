@@ -25,15 +25,23 @@ def track_info_text(
     )
 
 
-UP_NEXT_LABEL_CHARS = 15
+def session_footer(session_owner: str | None) -> list:
+    """Footer under the buttons while the music session is locked (else nothing)."""
+    if not session_owner:
+        return []
+    return [discord.ui.TextDisplay(content=f"-# 🔒 Session locked by **{session_owner}**")]
+
+
+UP_NEXT_LABEL_CHARS = 12
 
 
 def up_next_label(title: str) -> str:
-    """Short button label for the next song (emoji sits beside it): title cut to 15 chars + '...'."""
+    """Button label for the next song (emoji sits beside it): "Next → <title>",
+    title cut to 15 chars + '...'."""
     title = title.strip()
     if len(title) > UP_NEXT_LABEL_CHARS:
         title = title[:UP_NEXT_LABEL_CHARS].rstrip() + "..."
-    return title
+    return f"Next → {title}"
 
 
 UP_NEXT_PAGE_SIZE = 10
@@ -94,8 +102,9 @@ def build_player_container(
     artwork_url: str | None,
     control_row_1: discord.ui.ActionRow,
     control_row_2: discord.ui.ActionRow,
+    session_owner: str | None = None,
 ) -> discord.ui.Container:
-    """Full player container with controls."""
+    """Full player container with controls (session footer below the buttons)."""
     header = discord.ui.TextDisplay(content=header_text)
     sep = discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small)
 
@@ -112,6 +121,7 @@ def build_player_container(
         header, sep, track_block,
         discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
         control_row_1, control_row_2,
+        *session_footer(session_owner),
         accent_color=EMBED_COLOR,
     )
 
@@ -120,6 +130,7 @@ def build_controls_hidden_container(
     header_text: str,
     track_info_content: str,
     artwork_url: str | None,
+    session_owner: str | None = None,
 ) -> discord.ui.Container:
     """Compact container used when controls are hidden."""
     header = discord.ui.TextDisplay(content=header_text)
@@ -137,6 +148,7 @@ def build_controls_hidden_container(
     return discord.ui.Container(
         header, sep, track_block,
         discord.ui.Separator(visible=True, spacing=discord.SeparatorSpacing.small),
+        *session_footer(session_owner),
         accent_color=EMBED_COLOR,
     )
 
@@ -209,3 +221,7 @@ def no_track_playing() -> discord.ui.LayoutView:
 
 def queue_empty() -> discord.ui.LayoutView:
     return build_basic_layout(description="There are no songs up next.")
+
+
+def button_cooldown(seconds: float) -> discord.ui.LayoutView:
+    return build_basic_layout(description=f"Slow down — try that button again in {seconds:.1f}s.")

@@ -11,10 +11,13 @@ from utils.embed_designs import voice_check as vc_design
 
 
 class SessionView(discord.ui.LayoutView):
-    """Interactive session control panel with Lock / Unlock buttons."""
+    """
+    Interactive session control panel: Lock / Unlock buttons and, while the
+    session is locked, dropdowns to add or remove several members at once.
+    """
 
     def __init__(self, ctx: commands.Context, is_locked: bool):
-        super().__init__(timeout=60)
+        super().__init__(timeout=120)
         self.ctx = ctx
         self.message: discord.Message | None = None
         self._build(is_locked)
@@ -31,11 +34,14 @@ class SessionView(discord.ui.LayoutView):
         self.clear_items()
 
         info = session_manager.get_info(self.ctx.guild.id)
+        members = self._member_names(info) if info else []
         if is_locked and info:
             status_text = (
                 f"**Status:** 🔒 Private — locked by **{info.owner_name}**\n"
                 "Others cannot add, skip, or change music."
             )
+            in_session = ", ".join(name for _, name in members) if members else "only the owner"
+            status_text += f"\n\n**In this session:** {in_session}"
         else:
             status_text = "**Status:** 🔓 Public — everyone can use music commands."
 
@@ -79,7 +85,94 @@ class SessionView(discord.ui.LayoutView):
             ),
         )
         self.add_item(container)
+
+        # Member management only makes sense while the session is locked.
+        if is_locked and info:
+            add_select = discord.ui.UserSelect(
+                placeholder="➕ Add people to the session…",
+                min_values=1,
+                max_values=25,
+                custom_id="session_add_users",
+            )
+            add_select.callback = self._add_callback
+            self._add_select = add_select
+            add_row = discord.ui.ActionRow()
+            add_row.add_item(add_select)
+            self.add_item(add_row)
+
+            if members:
+                shown = members[:25]  # Discord: at most 25 options per dropdown
+                remove_select = discord.ui.Select(
+                    placeholder="➖ Remove people from the session…",
+                    min_values=1,
+                    max_values=len(shown),
+                    options=[discord.SelectOption(label=name[:100], value=str(uid)) for uid, name in shown],
+                    custom_id="session_remove_users",
+                )
+                remove_select.callback = self._remove_callback
+                self._remove_select = remove_select
+                remove_row = discord.ui.ActionRow()
+                remove_row.add_item(remove_select)
+                self.add_item(remove_row)
+
         self.add_item(row)
+
+    def _member_names(self, info) -> list[tuple[int, str]]:
+        """(user_id, display name) for everyone added to the session."""
+        out = []
+        for uid in sorted(info.allowed_users):
+            member = self.ctx.guild.get_member(uid)
+            out.append((uid, member.display_name if member else f"User {uid}"))
+        return out
+
+    async def _owner_check(self, interaction: discord.Interaction):
+        """Same rule as /sessionadd: only the DJ who locked the session manages members."""
+        info = session_manager.get_info(interaction.guild.id)
+        if not info:
+            await interaction.response.send_message(view=session_design.no_active_session(), ephemeral=True)
+            return None
+        allowed, _ = await dj_check_member(interaction.user, interaction.guild)
+        if not allowed or interaction.user.id != info.owner_id:
+            await interaction.response.send_message(view=session_design.not_session_owner_manage(), ephemeral=True)
+            return None
+        return info
+
+    async def _add_callback(self, interaction: discord.Interaction):
+        info = await self._owner_check(interaction)
+        if info is None:
+            return
+        done, skipped = [], []
+        for user in self._add_select.values:
+            if getattr(user, "bot", False):
+                skipped.append((user.display_name, "bots can't join a session"))
+            elif user.id == info.owner_id:
+                skipped.append((user.display_name, "already owns the session"))
+            elif user.id in info.allowed_users:
+                skipped.append((user.display_name, "already in the session"))
+            else:
+                session_manager.add_user(interaction.guild.id, user.id)
+                done.append(user.display_name)
+        self._build(True)
+        await interaction.response.edit_message(view=self)
+        await interaction.followup.send(view=session_design.members_updated(done, skipped, "Added"), ephemeral=True)
+
+    async def _remove_callback(self, interaction: discord.Interaction):
+        info = await self._owner_check(interaction)
+        if info is None:
+            return
+        names = dict(self._member_names(info))
+        done, skipped = [], []
+        for value in self._remove_select.values:
+            uid = int(value)
+            name = names.get(uid, f"User {uid}")
+            if uid in info.allowed_users:
+                session_manager.remove_user(interaction.guild.id, uid)
+                done.append(name)
+            else:
+                skipped.append((name, "was not in the session"))
+        self._build(True)
+        await interaction.response.edit_message(view=self)
+        await interaction.followup.send(view=session_design.members_updated(done, skipped, "Removed"), ephemeral=True)
 
     async def _lock_callback(self, interaction: discord.Interaction):
         allowed, _ = await dj_check_member(interaction.user, interaction.guild)

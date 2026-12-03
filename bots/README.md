@@ -87,7 +87,7 @@ The bot uses custom emojis for player buttons, source icons (YouTube, Spotify, �
 
 1. Upload your emoji images to a server the new bot is in (Server Settings → Emoji), or add the bot to the server that already hosts them.
 2. For each emoji, get its full code: type `\:emojiname:` in Discord chat and send — it prints something like `<:play:1329066423804235788>`.
-3. Paste those codes into `bots/mynewbot/emojis.py`, replacing the existing values. Keep the variable names exactly as they are (`PLAY`, `PAUSE`, `PREV_BTN`, `NEXT_BTN`, etc.) — the code imports them by name.
+3. Paste those codes into `bots/mynewbot/emojis.py`, replacing the existing values. Keep the variable names exactly as they are (`PLAY`, `PAUSE`, `PREV_BTN`, `NEXT_BTN`, etc.) — the code imports them by name. `UP_NEXT` (the player card's up-next button) is optional: leave it empty or omit it to use 📜.
 
 > If the existing emoji IDs come from a server your new bot is also a member of, you can leave `emojis.py` untouched.
 
