@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" width="1100" height="430" role="img" aria-label="Architecture: launcher spawns one process per bot, each splits into clusters of shards, all talking to Lavalink and a per-bot PostgreSQL database">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1118"/>
+      <stop offset="1" stop-color="#161327"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7d84a8"/>
+    </marker>
+    <style>
+      text { font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
+      .ttl { font-size: 17px; font-weight: 700; fill: #f2f3f5; }
+      .sub { font-size: 12.5px; fill: #9aa0b8; }
+      .lbl { font-size: 12px; font-weight: 600; fill: #7d84a8; letter-spacing: 1.2px; }
+      .box { fill: #1c1f2b; stroke: #2e3346; stroke-width: 1.5; }
+      .flow { fill: none; stroke: #7d84a8; stroke-width: 2; stroke-dasharray: 6 7; animation: flow 1.6s linear infinite; }
+      .flow.slow { animation-duration: 2.6s; }
+      @keyframes flow { to { stroke-dashoffset: -26; } }
+      .ping { animation: ping 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes ping { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+  </defs>
+
+  <rect width="1100" height="430" rx="22" fill="url(#bg)"/>
+
+  <!-- launcher -->
+  <g transform="translate(40 168)">
+    <rect class="box" width="190" height="94" rx="14"/>
+    <rect width="190" height="4" rx="2" fill="#7c5cff"/>
+    <text class="ttl" x="20" y="40">launcher.py</text>
+    <text class="sub" x="20" y="62">one process per bot</text>
+    <text class="sub" x="20" y="80">in bots/&lt;name&gt;/</text>
+  </g>
+
+  <!-- bots -->
+  <g transform="translate(300 60)">
+    <rect class="box" width="200" height="110" rx="14"/>
+    <rect width="200" height="4" rx="2" fill="#4fc3ff"/>
+    <text class="ttl" x="20" y="38">bot1</text>
+    <text class="sub" x="20" y="60">own .env · token · DB</text>
+    <text class="sub" x="20" y="78">own emojis.py</text>
+    <text class="sub" x="20" y="96">cluster launcher</text>
+  </g>
+  <g transform="translate(300 260)">
+    <rect class="box" width="200" height="110" rx="14"/>
+    <rect width="200" height="4" rx="2" fill="#4fc3ff"/>
+    <text class="ttl" x="20" y="38">bot2 …</text>
+    <text class="sub" x="20" y="60">same code, separate</text>
+    <text class="sub" x="20" y="78">config &amp; database</text>
+    <text class="sub" x="20" y="96">cluster launcher</text>
+  </g>
+
+  <!-- clusters -->
+  <text class="lbl" x="570" y="46">CLUSTERS · 3 SHARDS EACH</text>
+  <g transform="translate(570 60)">
+    <rect class="box" width="210" height="48" rx="12"/>
+    <text class="ttl" x="18" y="30" style="font-size:15px">cluster 0</text>
+    <g transform="translate(118 16)"><rect width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".7"/><rect x="26" width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".7"/><rect x="52" width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".7"/></g>
+  </g>
+  <g transform="translate(570 122)">
+    <rect class="box" width="210" height="48" rx="12"/>
+    <text class="ttl" x="18" y="30" style="font-size:15px">cluster 1</text>
+    <g transform="translate(118 16)"><rect width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".7"/><rect x="26" width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".7"/><rect x="52" width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".35"/></g>
+  </g>
+  <g transform="translate(570 290)">
+    <rect class="box" width="210" height="48" rx="12"/>
+    <text class="ttl" x="18" y="30" style="font-size:15px">cluster 0</text>
+    <g transform="translate(118 16)"><rect width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".7"/><rect x="26" width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".35"/><rect x="52" width="22" height="16" rx="4" fill="#7c5cff" fill-opacity=".35"/></g>
+  </g>
+
+  <!-- services -->
+  <g transform="translate(860 80)">
+    <rect class="box" width="200" height="104" rx="14"/>
+    <rect width="200" height="4" rx="2" fill="#ff5ca8"/>
+    <circle class="ping" cx="176" cy="30" r="6" fill="#57f287"/>
+    <circle cx="176" cy="30" r="6" fill="#57f287"/>
+    <text class="ttl" x="20" y="38">Lavalink v4</text>
+    <text class="sub" x="20" y="60">LavaSrc · YouTube plugin</text>
+    <text class="sub" x="20" y="78">voltricx wrapper</text>
+    <text class="sub" x="20" y="94">audio + search</text>
+  </g>
+  <g transform="translate(860 250)">
+    <rect class="box" width="200" height="104" rx="14"/>
+    <rect width="200" height="4" rx="2" fill="#4169e1"/>
+    <text class="ttl" x="20" y="38">PostgreSQL</text>
+    <text class="sub" x="20" y="60">one database per bot</text>
+    <text class="sub" x="20" y="78">auto-created tables</text>
+    <text class="sub" x="20" y="94">+ in-memory cache</text>
+  </g>
+
+  <!-- connectors -->
+  <path class="flow" d="M230 200 C 265 200, 265 115, 298 115" marker-end="url(#arrow)"/>
+  <path class="flow" d="M230 230 C 265 230, 265 315, 298 315" marker-end="url(#arrow)"/>
+  <path class="flow" d="M500 105 C 535 105, 535 84, 568 84" marker-end="url(#arrow)"/>
+  <path class="flow" d="M500 125 C 535 125, 535 146, 568 146" marker-end="url(#arrow)"/>
+  <path class="flow" d="M500 315 L 568 315" marker-end="url(#arrow)"/>
+  <path class="flow slow" d="M780 84 C 820 84, 820 118, 858 118" marker-end="url(#arrow)"/>
+  <path class="flow slow" d="M780 146 C 820 146, 820 140, 858 140" marker-end="url(#arrow)"/>
+  <path class="flow slow" d="M780 314 C 820 314, 820 160, 858 160" marker-end="url(#arrow)"/>
+  <path class="flow slow" d="M780 160 C 830 200, 830 290, 858 296" marker-end="url(#arrow)"/>
+  <path class="flow slow" d="M780 322 L 858 322" marker-end="url(#arrow)"/>
+
+  <text class="sub" x="40" y="400">Shard count comes from Discord (1 shard / 1200 guilds) · 3 shards per cluster · both tunable in .env</text>
+</svg>

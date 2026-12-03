@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 300" width="1100" height="300" role="img" aria-label="Powered by voltricx: Mewzik talks to Lavalink through the voltricx wrapper — HyperCache, smart autoplay, node failover, load balancing, filters and DAVE">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1017"/>
+      <stop offset="1" stop-color="#14122a"/>
+    </linearGradient>
+    <linearGradient id="volt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd84d"/>
+      <stop offset="1" stop-color="#ff8a3d"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffc24d" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffc24d" stop-opacity="0"/>
+    </radialGradient>
+    <style>
+      text { font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
+      .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 2.4px; fill: #8e94b0; }
+      .name    { font-size: 46px; font-weight: 800; letter-spacing: -1px; fill: #ffffff; }
+      .desc    { font-size: 16px; fill: #b9bdd0; }
+      .node    { font-size: 15px; font-weight: 700; fill: #f2f3f5; }
+      .nsub    { font-size: 12px; fill: #8e94b0; }
+      .chip    { font-size: 13px; font-weight: 600; fill: #e8e9ef; }
+      .box     { fill: #1b1e2a; stroke: #2e3346; stroke-width: 1.5; }
+
+      .halo { animation: halo 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes halo { 0%,100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+      .bolt { animation: flick 2.8s ease-in-out infinite; }
+      @keyframes flick { 0%,100% { opacity: 1; } 48% { opacity: 1; } 50% { opacity: .55; } 52% { opacity: 1; } }
+
+      .line { fill: none; stroke: #3a3f57; stroke-width: 2; }
+      .pulse { fill: none; stroke: url(#volt); stroke-width: 3; stroke-linecap: round;
+               stroke-dasharray: 26 300; animation: zap 1.8s linear infinite; }
+      .pulse.back { animation-direction: reverse; animation-delay: -.9s; stroke: #4fc3ff; }
+      @keyframes zap { from { stroke-dashoffset: 326; } to { stroke-dashoffset: 0; } }
+
+      .chipbg { animation: chip 6s ease-in-out infinite; }
+      .chipbg.c2 { animation-delay: -1s; } .chipbg.c3 { animation-delay: -2s; }
+      .chipbg.c4 { animation-delay: -3s; } .chipbg.c5 { animation-delay: -4s; } .chipbg.c6 { animation-delay: -5s; }
+      @keyframes chip { 0%,100% { fill-opacity: .12; } 50% { fill-opacity: .3; } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+  </defs>
+
+  <rect width="1100" height="300" rx="22" fill="url(#bg)"/>
+
+  <!-- logo -->
+  <circle class="halo" cx="96" cy="96" r="70" fill="url(#halo)"/>
+  <rect x="56" y="56" width="80" height="80" rx="20" fill="#1b1e2a" stroke="#3a3f57" stroke-width="1.5"/>
+  <path class="bolt" d="M104 66 L78 102 H95 L88 128 L116 89 H98 Z" fill="url(#volt)"/>
+
+  <text class="eyebrow" x="160" y="74">POWERED BY</text>
+  <text class="name" x="158" y="120">voltricx</text>
+  <text class="desc" x="160" y="148">Next-gen Lavalink wrapper for discord.py · by RevvLabs</text>
+
+  <!-- flow: Mewzik ⇄ voltricx ⇄ Lavalink -->
+  <g transform="translate(640 46)">
+    <rect class="box" width="120" height="58" rx="12"/>
+    <text class="node" x="60" y="27" text-anchor="middle">Mewzik</text>
+    <text class="nsub" x="60" y="45" text-anchor="middle">bot cogs</text>
+  </g>
+  <g transform="translate(800 46)">
+    <rect class="box" width="120" height="58" rx="12" style="stroke:#ffb84d"/>
+    <text class="node" x="60" y="27" text-anchor="middle" style="fill:#ffd27a">voltricx</text>
+    <text class="nsub" x="60" y="45" text-anchor="middle">Pool · Player</text>
+  </g>
+  <g transform="translate(960 46)">
+    <rect class="box" width="110" height="58" rx="12"/>
+    <text class="node" x="55" y="27" text-anchor="middle">Lavalink</text>
+    <text class="nsub" x="55" y="45" text-anchor="middle">v4 nodes</text>
+  </g>
+  <path class="line"  d="M760 75 H800"/>
+  <path class="pulse" d="M760 75 H800"/>
+  <path class="line"  d="M920 75 H960"/>
+  <path class="pulse back" d="M920 75 H960"/>
+
+  <!-- feature chips -->
+  <g transform="translate(56 190)">
+    <rect class="chipbg"    width="150" height="38" rx="19" fill="#ffc24d"/>
+    <text class="chip" x="75"  y="24" text-anchor="middle">⚡ HyperCache</text>
+    <rect class="chipbg c2" x="162" width="168" height="38" rx="19" fill="#7c5cff"/>
+    <text class="chip" x="246" y="24" text-anchor="middle">🔁 Smart AutoPlay</text>
+    <rect class="chipbg c3" x="342" width="160" height="38" rx="19" fill="#4fc3ff"/>
+    <text class="chip" x="422" y="24" text-anchor="middle">🛟 Node failover</text>
+    <rect class="chipbg c4" x="514" width="178" height="38" rx="19" fill="#57f287"/>
+    <text class="chip" x="603" y="24" text-anchor="middle">⚖️ Load balancing</text>
+    <rect class="chipbg c5" x="704" width="148" height="38" rx="19" fill="#ff5ca8"/>
+    <text class="chip" x="778" y="24" text-anchor="middle">🎛️ Rich filters</text>
+    <rect class="chipbg c6" x="864" width="124" height="38" rx="19" fill="#9aa0b8"/>
+    <text class="chip" x="926" y="24" text-anchor="middle">🔐 DAVE E2EE</text>
+  </g>
+
+  <text class="nsub" x="56" y="262">Typed with Pydantic v2 · fully async · Lavalink v4 + LavaSrc recommendations (sprec / dzrec / YouTube mixes)</text>
+</svg>
