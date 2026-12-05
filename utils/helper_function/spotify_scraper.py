@@ -53,6 +53,7 @@ class SpotifyPlaylistResult:
     pl_name: str
     tracks: List[str] = field(default_factory=list)              # "Title Artist" search strings
     track_pairs: List[tuple] = field(default_factory=list)        # (title, artist) tuples
+    source_count: int = 0                                          # entries in the source list, incl. skipped untitled ones
 
 
 def _find_track_list(obj, depth: int = 0):
@@ -142,7 +143,8 @@ async def scrape_spotify_playlist(url: str) -> SpotifyPlaylistResult | None:
             return None
 
         return SpotifyPlaylistResult(
-            sp_type=sp_type, pl_name=pl_name, tracks=tracks, track_pairs=track_pairs
+            sp_type=sp_type, pl_name=pl_name, tracks=tracks, track_pairs=track_pairs,
+            source_count=len(track_list),
         )
 
 
@@ -246,7 +248,10 @@ async def fetch_spotify_playlist_full(url: str) -> SpotifyPlaylistResult | None:
     embed result.
     """
     scraped = await scrape_spotify_playlist(url)
-    if scraped is not None and len(scraped.track_pairs) < EMBED_TRACK_CAP:
+    # Compare the embed's raw entry count, not the usable tracks: region-locked
+    # entries come back untitled and are skipped, so a capped 100-entry embed
+    # can yield fewer than 100 tracks.
+    if scraped is not None and scraped.source_count < EMBED_TRACK_CAP:
         return scraped  # complete list: the embed only truncates at the cap
 
     sp_type = "playlist" if "/playlist/" in url else "album"
