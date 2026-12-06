@@ -36,6 +36,7 @@ def _is_spotify(url: str) -> bool:
 
 _MAX_SONGS = PLAYLIST_MAX_SONGS
 _PAGE_SIZE = 10
+_PLAYLIST_PAGE_SIZE = 25
 _PLAYLIST_TARGET = 5  # keep this many tracks queued at all times; rest trickles in as songs finish
 
 # guild_id -> {"remaining": list[(title, author, requestor, engine)]}
@@ -386,6 +387,7 @@ class OpenPlaylistSelect(discord.ui.Select):
             playlist_id=pl_id,
             playlist_name=name,
             ctx=self._list_view.ctx,
+            playlist_list_page=self._list_view.current_page,
         )
         await detail.load_songs()
         await interaction.response.edit_message(view=detail)
@@ -421,24 +423,37 @@ class DeletePlaylistSelect(discord.ui.Select):
 # ── Playlist list view ────────────────────────────────────────────────────────
 
 class PlaylistListView(discord.ui.LayoutView):
-    def __init__(self, author_id: int, playlists: list, ctx: commands.Context):
+    def __init__(
+        self,
+        author_id: int,
+        playlists: list,
+        ctx: commands.Context,
+        current_page: int = 0,
+    ):
         super().__init__(timeout=60)
         self.author_id = author_id
         self.playlists = playlists
         self.ctx = ctx
+        self.current_page = current_page
         self.message: discord.Message | None = None
         self._build()
 
     def _build(self):
         self.clear_items()
         has = bool(self.playlists)
+        total_pages = max(1, (len(self.playlists) + _PLAYLIST_PAGE_SIZE - 1) // _PLAYLIST_PAGE_SIZE)
+        self.current_page = min(max(self.current_page, 0), total_pages - 1)
+        start = self.current_page * _PLAYLIST_PAGE_SIZE
+        page_playlists = self.playlists[start:start + _PLAYLIST_PAGE_SIZE]
 
         if has:
             lines = "\n".join(
-                f"**{i+1}. {name}** — {cnt} song(s)"
-                for i, (_, name, cnt) in enumerate(self.playlists)
+                f"**{start + i + 1}. {name}** — {cnt} song(s)"
+                for i, (_, name, cnt) in enumerate(page_playlists)
             )
             body = f"You have **{len(self.playlists)}** playlist(s).\n\n{lines}"
+            if total_pages > 1:
+                body += f"\n\n*Page {self.current_page + 1}/{total_pages}*"
         else:
             body = "You have no playlists yet.\nClick **＋ Create** to make one!"
 
@@ -459,14 +474,50 @@ class PlaylistListView(discord.ui.LayoutView):
         btn_row.add_item(close_btn)
         self.add_item(btn_row)
 
+        if total_pages > 1:
+            nav_row = discord.ui.ActionRow()
+            prev_btn = discord.ui.Button(
+                label="Previous",
+                emoji=PREV_BTN,
+                style=discord.ButtonStyle.secondary,
+                disabled=self.current_page <= 0,
+            )
+            next_btn = discord.ui.Button(
+                label="Next",
+                emoji=NEXT_BTN,
+                style=discord.ButtonStyle.secondary,
+                disabled=self.current_page >= total_pages - 1,
+            )
+            prev_btn.callback = self._prev_page
+            next_btn.callback = self._next_page
+            nav_row.add_item(prev_btn)
+            nav_row.add_item(next_btn)
+            self.add_item(nav_row)
+
         if has:
             open_row = discord.ui.ActionRow()
-            open_row.add_item(OpenPlaylistSelect(self.playlists, self))
+            open_row.add_item(OpenPlaylistSelect(page_playlists, self))
             self.add_item(open_row)
 
             del_row = discord.ui.ActionRow()
-            del_row.add_item(DeletePlaylistSelect(self.playlists, self))
+            del_row.add_item(DeletePlaylistSelect(page_playlists, self))
             self.add_item(del_row)
+
+    async def _prev_page(self, interaction: discord.Interaction):
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message("Only the invoker can use this.", ephemeral=True)
+            return
+        self.current_page -= 1
+        self._build()
+        await interaction.response.edit_message(view=self)
+
+    async def _next_page(self, interaction: discord.Interaction):
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message("Only the invoker can use this.", ephemeral=True)
+            return
+        self.current_page += 1
+        self._build()
+        await interaction.response.edit_message(view=self)
 
     async def _create_callback(self, interaction: discord.Interaction):
         if interaction.user.id != self.author_id:
@@ -547,12 +598,14 @@ class PlaylistDetailView(discord.ui.LayoutView):
         playlist_id: int,
         playlist_name: str,
         ctx: commands.Context,
+        playlist_list_page: int = 0,
     ):
         super().__init__(timeout=60)
         self.author_id = author_id
         self.playlist_id = playlist_id
         self.playlist_name = playlist_name
         self.ctx = ctx
+        self.playlist_list_page = playlist_list_page
         self.message: discord.Message | None = None
         self.songs: list = []
         self.current_page = 0
@@ -791,7 +844,12 @@ class PlaylistDetailView(discord.ui.LayoutView):
             await interaction.response.send_message("Only the invoker can use this.", ephemeral=True)
             return
         playlists = await unified_cache.get_user_playlists(self.author_id)
-        list_view = PlaylistListView(self.author_id, playlists, self.ctx)
+        list_view = PlaylistListView(
+            self.author_id,
+            playlists,
+            self.ctx,
+            current_page=self.playlist_list_page,
+        )
         list_view.message = self.message
         await interaction.response.edit_message(view=list_view)
 
@@ -831,13 +889,37 @@ class Playlist(commands.Cog):
     @commands.cooldown(1, 5, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()
-    async def playlist(self, ctx: commands.Context):
+    async def playlist(self, ctx: commands.Context, playlist_number: int | None = None):
         if not await enforce_setup(ctx, EMBED_COLOR):
             return
         if ctx.interaction:
             await ctx.defer(ephemeral=True)
 
         playlists = await unified_cache.get_user_playlists(ctx.author.id)
+        if playlist_number is not None:
+            if not playlists:
+                await ctx.send("You don't have any playlists yet.", ephemeral=True)
+                return
+            if not 1 <= playlist_number <= len(playlists):
+                await ctx.send(
+                    f"Choose a playlist number from 1 to {len(playlists)}.",
+                    ephemeral=True,
+                )
+                return
+
+            playlist_id, playlist_name, _ = playlists[playlist_number - 1]
+            detail = PlaylistDetailView(
+                author_id=ctx.author.id,
+                playlist_id=playlist_id,
+                playlist_name=playlist_name,
+                ctx=ctx,
+                playlist_list_page=(playlist_number - 1) // _PLAYLIST_PAGE_SIZE,
+            )
+            await detail.load_songs()
+            msg = await ctx.send(view=detail, ephemeral=True)
+            detail.message = msg
+            return
+
         view = PlaylistListView(ctx.author.id, playlists, ctx)
         msg = await ctx.send(view=view, ephemeral=True)
         view.message = msg
