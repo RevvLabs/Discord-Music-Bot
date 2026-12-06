@@ -1,4 +1,5 @@
 import asyncio
+import random
 import discord
 import voltricx
 from discord.ext import commands
@@ -627,6 +628,11 @@ class PlaylistDetailView(discord.ui.LayoutView):
             style=discord.ButtonStyle.success,
             disabled=not self.songs,
         )
+        shuffle_btn = discord.ui.Button(
+            label="🔀 Shuffle Play",
+            style=discord.ButtonStyle.secondary,
+            disabled=not self.songs,
+        )
         add_btn = discord.ui.Button(
             label="＋ Add Current Song",
             style=discord.ButtonStyle.primary,
@@ -638,9 +644,11 @@ class PlaylistDetailView(discord.ui.LayoutView):
             disabled=len(self.songs) >= _MAX_SONGS,
         )
         play_btn.callback = self._play_all
+        shuffle_btn.callback = self._play_shuffled
         add_btn.callback = self._add_current
         import_btn.callback = self._import_link
         action_row.add_item(play_btn)
+        action_row.add_item(shuffle_btn)
         action_row.add_item(add_btn)
         action_row.add_item(import_btn)
         self.add_item(action_row)
@@ -716,6 +724,12 @@ class PlaylistDetailView(discord.ui.LayoutView):
         await interaction.response.send_modal(ImportLinkModal(self))
 
     async def _play_all(self, interaction: discord.Interaction):
+        await self._play_playlist(interaction)
+
+    async def _play_shuffled(self, interaction: discord.Interaction):
+        await self._play_playlist(interaction, shuffle=True)
+
+    async def _play_playlist(self, interaction: discord.Interaction, shuffle: bool = False):
         if interaction.user.id != self.author_id:
             await interaction.response.send_message("Only the invoker can use this.", ephemeral=True)
             return
@@ -738,10 +752,13 @@ class PlaylistDetailView(discord.ui.LayoutView):
         if not await unified_cache.is_engine_enabled(user_engine):
             user_engine = "ytsearch"
 
-        songs = self.songs or await unified_cache.get_playlist_songs(self.playlist_id)
+        songs = list(self.songs or await unified_cache.get_playlist_songs(self.playlist_id))
         if not songs:
             await interaction.followup.send(view=pl_design.no_songs_to_play(), ephemeral=True)
             return
+
+        if shuffle:
+            random.shuffle(songs)
 
         outcome = await _start_playlist_playback(songs, player, interaction.user, user_engine)
 
@@ -750,17 +767,19 @@ class PlaylistDetailView(discord.ui.LayoutView):
             return
 
         if outcome == "queued":
-            msg = f"➕ Queued **{self.playlist_name}** ({len(songs)} song(s)) behind current playback."
+            order = " in shuffled order" if shuffle else ""
+            msg = f"➕ Queued **{self.playlist_name}**{order} ({len(songs)} song(s)) behind current playback."
         else:
             remaining = len(songs) - 1
-            msg = f"▶ Started **{self.playlist_name}**!"
+            order = " in shuffled order" if shuffle else ""
+            msg = f"▶ Started **{self.playlist_name}**{order}!"
             if remaining > 0:
                 msg += f" Loading **{remaining}** more song(s) in the background…"
         await interaction.followup.send(msg, ephemeral=True)
 
         if bot_logger.enabled:
             await bot_logger.async_incoming(
-                "playlist — play all",
+                "playlist — shuffle play" if shuffle else "playlist — play all",
                 playlist=self.playlist_name,
                 total=len(songs),
                 guild_id=interaction.guild.id,
