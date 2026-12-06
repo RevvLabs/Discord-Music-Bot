@@ -5,6 +5,8 @@ import json
 from typing import Optional, Dict, Tuple
 from dotenv import load_dotenv
 
+from utils.helper_function.bot_config import PLAYLIST_MAX_SONGS
+
 load_dotenv()
 
 class UnifiedCacheManager:
@@ -1513,7 +1515,7 @@ class UnifiedCacheManager:
     # USER PLAYLISTS CACHING
     # =============================================================================
 
-    _PLAYLIST_MAX_SONGS = 200
+    _PLAYLIST_MAX_SONGS = PLAYLIST_MAX_SONGS
 
     def _init_playlist_caches(self):
         if not hasattr(self, "_playlists_cache"):
@@ -1648,7 +1650,7 @@ class UnifiedCacheManager:
         Add a song to a playlist. Returns:
           'ok'        — added successfully
           'duplicate' — song already in playlist
-          'full'      — playlist has reached 200 songs
+          'full'      — playlist has reached its configured song limit
           'error'     — unexpected error
         """
         if not self.DATABASE_URL:

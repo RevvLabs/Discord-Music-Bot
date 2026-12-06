@@ -14,7 +14,7 @@ from utils.helper_function.setup_enforcer import enforce_setup
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.ratelimit import LAVALINK_SEARCH_SEM
 from utils.helper_function.spotify_scraper import fetch_spotify_playlist_full
-from utils.helper_function.bot_config import EMBED_COLOR
+from utils.helper_function.bot_config import EMBED_COLOR, PLAYLIST_MAX_SONGS
 from utils.logger.mewzik_logger import bot_logger
 from utils.embed_designs import playlist as pl_design
 from emojis import PREV_BTN, NEXT_BTN
@@ -33,7 +33,7 @@ def _is_valid_playlist_link(url: str) -> bool:
 def _is_spotify(url: str) -> bool:
     return "spotify" in url.lower()
 
-_MAX_SONGS = 200
+_MAX_SONGS = PLAYLIST_MAX_SONGS
 _PAGE_SIZE = 10
 _PLAYLIST_TARGET = 5  # keep this many tracks queued at all times; rest trickles in as songs finish
 
@@ -334,7 +334,7 @@ class ImportLinkModal(discord.ui.Modal, title="Import Playlist from Link"):
         slots = _MAX_SONGS - current_count
         if slots <= 0:
             await interaction.response.send_message(
-                view=pl_design.playlist_full(), ephemeral=True
+                view=pl_design.playlist_full(_MAX_SONGS), ephemeral=True
             )
             return
 
@@ -703,7 +703,9 @@ class PlaylistDetailView(discord.ui.LayoutView):
                 view=pl_design.song_already_in_playlist(), ephemeral=True
             )
         elif result == "full":
-            await interaction.response.send_message(view=pl_design.playlist_full(), ephemeral=True)
+            await interaction.response.send_message(
+                view=pl_design.playlist_full(_MAX_SONGS), ephemeral=True
+            )
         else:
             await interaction.response.send_message(view=pl_design.save_failed(), ephemeral=True)
 
