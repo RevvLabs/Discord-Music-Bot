@@ -135,7 +135,7 @@ All commands work as **slash commands** and with the server's **prefix** (defaul
 | Command | What it does |
 |---|---|
 | `favorite` (`fav`) · `savefav` (`sf`) | Play / save favorites |
-| `playlist` (`pl`) | Saved playlists (up to 200 songs, import from links) |
+| `playlist` (`pl`) | Saved playlists (up to `PLAYLIST_MAX_SONGS` songs; default 200, import from links) |
 | `profile [user]` (`pf`) | Profile card — badges, listener rank, global & server stats |
 | `leaderboard` (`lb`) | Server leaderboard |
 | `engine` (`eng`) | Choose your default search source |
@@ -224,6 +224,8 @@ cp bots/bot1/.env.example bots/bot1/.env
 
 Every variable is documented with comments in the template. The essentials:
 `TOKEN` · `DATABASE_URL` · `NODE_1_URI` · `NODE_1_PASSWORD` · `BOT_OWNER_IDS` · `PREFIX`
+
+Set `PLAYLIST_MAX_SONGS=400` in the bot's `.env` to allow up to 400 songs in each saved playlist (default: 200).
 
 > Also set your emoji IDs in `bots/bot1/emojis.py` (source icons, player buttons, optional `UP_NEXT`) — see [bots/README.md](bots/README.md) for the full walkthrough (Developer Portal intents, invite link, obtaining emoji codes).
 
