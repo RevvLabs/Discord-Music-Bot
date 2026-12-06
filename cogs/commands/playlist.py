@@ -35,7 +35,7 @@ def _is_spotify(url: str) -> bool:
     return "spotify" in url.lower()
 
 _MAX_SONGS = PLAYLIST_MAX_SONGS
-_PAGE_SIZE = 10
+_PAGE_SIZE = 25
 _PLAYLIST_PAGE_SIZE = 25
 _PLAYLIST_TARGET = 5  # keep this many tracks queued at all times; rest trickles in as songs finish
 
