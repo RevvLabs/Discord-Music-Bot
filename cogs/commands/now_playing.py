@@ -157,9 +157,10 @@ class Now_Playing(commands.Cog):
                 duration=self.format_time(length),
                 progress_percent=progress_percent,
             )
-            schedule_delete(await safe_send_file(
+            # Image cards stay in the channel (no auto-delete); errors still clean up.
+            await safe_send_file(
                 ctx, data=buf, filename="now_playing.png", fallback=fallback,
-            ))
+            )
         else:
             schedule_delete(await ctx.send(view=np_design.not_playing()))
 
