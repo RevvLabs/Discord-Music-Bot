@@ -7,13 +7,12 @@ import time
 from discord.ext.commands import BucketType
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
-import asyncpg
+from utils.helper_function import db_pool
 import os
 
 from utils.embed_designs import stats as stats_design
 from utils.helper_function.auto_delete import schedule_delete
 
-DATABASE_URL = os.getenv("DATABASE_URL")
 
 
 class Stats(commands.Cog):
@@ -42,7 +41,7 @@ class Stats(commands.Cog):
         await ctx.channel.typing()
         msg_latency = round((time.perf_counter() - t0) * 1000, 2)
 
-        conn = await asyncpg.connect(DATABASE_URL)
+        conn = await db_pool.acquire()
         try:
             db_t0 = time.perf_counter()
             await conn.execute("SELECT 1")
@@ -54,7 +53,7 @@ class Stats(commands.Cog):
             global_songs_played      = int(row["total_count"])   if row and row["total_count"]   is not None else 0
             global_minutes_listening = int(row["total_minutes"]) if row and row["total_minutes"] is not None else 0
         finally:
-            await conn.close()
+            await db_pool.release(conn)
 
         cpu_count    = psutil.cpu_count()
         system_name  = platform.system()

@@ -1,6 +1,6 @@
 import discord
 from discord.ext import commands
-import asyncpg
+from utils.helper_function import db_pool
 import os
 from dotenv import load_dotenv
 from utils.check_decorators.blacklist_checker import is_not_blacklisted
@@ -12,7 +12,6 @@ from utils.embed_designs import leaderboard as lb_design
 from utils.helper_function.auto_delete import schedule_delete
 
 load_dotenv()
-DATABASE_URL = os.getenv("DATABASE_URL")
 
 class Leaderboard(commands.Cog):
     def __init__(self, bot):
@@ -28,7 +27,7 @@ class Leaderboard(commands.Cog):
         guild_id = ctx.guild.id
         user_id = ctx.author.id
 
-        conn = await asyncpg.connect(DATABASE_URL)
+        conn = await db_pool.acquire()
         try:
             rows = await conn.fetch(
                 """
@@ -45,7 +44,7 @@ class Leaderboard(commands.Cog):
                 WHERE guild_id = $1 AND user_id = $2
                 """, guild_id, user_id)
         finally:
-            await conn.close()
+            await db_pool.release(conn)
 
         if not rows:
             schedule_delete(await ctx.send(view=lb_design.leaderboard_empty()))

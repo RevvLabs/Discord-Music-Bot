@@ -1,7 +1,7 @@
 import os
 import asyncio
 import aiohttp
-import asyncpg
+from utils.helper_function import db_pool
 import discord
 from discord.ext import commands
 from discord.ext.commands import BucketType
@@ -20,7 +20,6 @@ from utils.helper_function.badge_icon import (
 )
 
 load_dotenv()
-DATABASE_URL = os.getenv("DATABASE_URL")
 BOT_NAME = os.getenv("BOT_NAME", "Mewzik")
 
 BADGES = [
@@ -76,20 +75,6 @@ def _tier_info(value: float, tiers: list) -> tuple[str, str | None, float, float
 
 def _listening_rank_info(minutes: float):
     return _tier_info(minutes / 60, LISTENING_RANKS)
-
-
-def _badge_info(songs):
-    current = BADGES[0][0]
-    next_name = None
-    progress = 0.0
-    for name, threshold in BADGES:
-        if songs >= threshold:
-            current = name
-        else:
-            next_name = name
-            progress = (songs / threshold) * 100
-            break
-    return current, next_name, progress
 
 
 def _time_str(minutes: float) -> str:
@@ -337,7 +322,7 @@ class Profile(commands.Cog):
 
         conn = None
         try:
-            conn = await asyncpg.connect(DATABASE_URL)
+            conn = await db_pool.acquire()
 
             totals = await conn.fetchrow(
                 "SELECT COALESCE(SUM(count), 0) AS songs, COALESCE(SUM(minutes), 0) AS minutes "
@@ -392,7 +377,7 @@ class Profile(commands.Cog):
             return schedule_delete(await ctx.send(view=prof_design.db_error(str(e))))
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
         buf = await self.generate_profile_card(
             user=target,
@@ -412,7 +397,7 @@ class Profile(commands.Cog):
         # Upload the card. If the guild has file uploads limited (Discord error
         # 400001), safe_send_file posts the text fallback instead of failing.
         from utils.embed_designs import profile as prof_design
-        current_badge, _, _ = _badge_info(total_songs)
+        current_badge = _tier_info(total_songs, BADGES)[0]
         fallback = prof_design.card_text_fallback(
             display_name=target.display_name,
             badge=current_badge or "Beginner",

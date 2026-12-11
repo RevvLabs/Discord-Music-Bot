@@ -46,6 +46,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 from utils.bot_starter.change_presence import change_presence
 from utils.bot_starter.initialize_db import initialize_databases
+from utils.helper_function.db_pool import close_pool
 from utils.bot_starter.load_cogs import load_cogs
 from utils.bot_starter.sync_commands import sync_commands
 from utils.connection.lava_link_connection import connect_to_lavalink
@@ -292,7 +293,10 @@ async def main_worker():
     await initialize_databases()
     bot = _make_bot(shard_ids=_SHARD_IDS, shard_count=_SHARD_COUNT)
     _register_events(bot)
-    await bot.start(TOKEN)
+    try:
+        await bot.start(TOKEN)
+    finally:
+        await close_pool()  # the process-wide DB pool (utils/helper_function/db_pool.py)
 
 
 # ========================================================================================
