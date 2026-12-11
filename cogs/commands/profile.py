@@ -15,6 +15,9 @@ from utils.helper_function.auto_delete import schedule_delete
 from utils.helper_function.safe_send import safe_send_file
 from utils.helper_function import card_render as cr
 from utils.helper_function import source_icons
+from utils.helper_function.badge_icon import (
+    LISTENER_RANK_TIERS, SONG_BADGE_TIERS, listener_rank_icon, song_badge_icon,
+)
 
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -55,6 +58,10 @@ LISTENING_RANKS = [
     ("Eternal Listener", 1000),
 ]
 
+
+# Every rank gets its own emblem (badge_icon.py); its ladders must match these lists.
+assert len(BADGES) == SONG_BADGE_TIERS, "BADGES and badge_icon song ladder differ in length"
+assert len(LISTENING_RANKS) == LISTENER_RANK_TIERS, "LISTENING_RANKS and badge_icon listener ladder differ in length"
 
 def _tier_info(value: float, tiers: list) -> tuple[str, str | None, float, float | None]:
     """(current tier, next tier or None, % progress to next, next threshold or None)."""
@@ -162,20 +169,23 @@ class Profile(commands.Cog):
         badge, next_badge, badge_pct, badge_goal = _tier_info(total_songs, BADGES)
         rank, next_rank, rank_pct, rank_goal = _listening_rank_info(total_minutes)
 
-        # Two labelled rank chips: what each title is for is spelled out.
-        chip_y = cr.s(PAD + 58)
-        cx = nx
-        f_chip = cr.font(16)
-        for chip_label, value in (("SONG BADGE", badge), ("LISTENER RANK", rank)):
-            lw = cr.spaced(ImageDraw.Draw(Image.new("L", (1, 1))), (0, 0), chip_label, f_lab, 0, tracking=1.6)
-            vw = cr.text_width(draw, value, f_chip)
-            w = cr.s(14) + lw + cr.s(10) + vw + cr.s(16)
-            h = cr.s(36)
-            cr.panel(img, (cx, chip_y, cx + w, chip_y + h), 18, (*accent, 40))
+        # Two rank titles, each an emblem (badge_icon.py) + its name, drawn
+        # straight on the card: song badge, then listener rank.
+        badge_tier = next(i for i, (name, _) in enumerate(BADGES, 1) if name == badge)
+        rank_tier = next(i for i, (name, _) in enumerate(LISTENING_RANKS, 1) if name == rank)
+        f_chip = cr.font(18)
+        emblem_sz = cr.s(56)
+        ey = cr.s(PAD + 48)
+        cx = nx - cr.s(6)  # emblems have transparent margin; line them up with the name
+        for value, emblem in (
+            (badge, song_badge_icon(emblem_sz, badge_tier)),
+            (rank, listener_rank_icon(emblem_sz, rank_tier)),
+        ):
+            img.alpha_composite(emblem, (cx, ey))
             draw = ImageDraw.Draw(img)
-            cr.spaced(draw, (cx + cr.s(14), chip_y + cr.s(11)), chip_label, f_lab, cr.FAINT, tracking=1.6)
-            draw.text((cx + cr.s(14) + lw + cr.s(10), chip_y + cr.s(8)), value, font=f_chip, fill=(*accent, 255))
-            cx += w + cr.s(10)
+            tx = cx + emblem_sz + cr.s(6)
+            draw.text((tx, ey + (emblem_sz - cr.s(22)) // 2), value, font=f_chip, fill=(*accent, 255))
+            cx = tx + cr.text_width(draw, value, f_chip) + cr.s(22)
 
         # ── Stats table: Global vs This server ────────────────────────────────
         ty0, th = 172, 172
