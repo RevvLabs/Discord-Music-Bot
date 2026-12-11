@@ -429,9 +429,10 @@ class Profile(commands.Cog):
             + ([("Others", sum(r["count"] for r in source_rows[3:]))] if len(source_rows) > 3 else []),
             guild_name=ctx.guild.name,
         )
-        schedule_delete(await safe_send_file(
+        # Image cards stay in the channel (no auto-delete); errors still clean up.
+        await safe_send_file(
             ctx, data=buf, filename="profile_card.png", fallback=fallback,
-        ))
+        )
 
 
 async def setup(bot):
