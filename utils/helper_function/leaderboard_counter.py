@@ -1,5 +1,5 @@
 
-import asyncpg
+from utils.helper_function import db_pool
 import os
 import asyncio
 from dotenv import load_dotenv
@@ -19,29 +19,19 @@ _batch_timeout = 5.0  # Process batch after 5 seconds if not full
 _batch_task = None
 
 async def _initialize_pool():
-    """Initialize the connection pool."""
+    """Attach to the shared connection pool and start the batch task."""
     global _pool, _batch_task
     if _pool is None:
         DATABASE_URL = os.getenv("DATABASE_URL")
         if DATABASE_URL:
-            if bot_logger.enabled:
-                bot_logger.outgoing(
-                    "Leaderboard — creating DB connection pool",
-                    min_size=3,
-                    max_size=10,
-                )
-            _pool = await asyncpg.create_pool(
-                DATABASE_URL,
-                min_size=3,
-                max_size=10,
-                command_timeout=60
-            )
+            _pool = await db_pool.get_pool()  # shared with the rest of the bot
             if bot_logger.enabled:
                 bot_logger.incoming(
-                    "Leaderboard — DB connection pool ready",
+                    "Leaderboard — using shared DB connection pool",
                 )
-            # Start batch processing task
-            _batch_task = asyncio.create_task(_batch_processor())
+            # Start batch processing task (once, even if two callers raced here)
+            if _batch_task is None:
+                _batch_task = asyncio.create_task(_batch_processor())
 
 async def _batch_processor():
     """Background task to process batches periodically."""
@@ -147,7 +137,7 @@ async def increment_user_count(guild_id, user_id, count=1, minutes=0.0):
                 user_id=user_id,
             )
         DATABASE_URL = os.getenv("DATABASE_URL")
-        conn = await asyncpg.connect(DATABASE_URL)
+        conn = await db_pool.acquire()
         try:
             await conn.execute(
                 """
@@ -161,7 +151,7 @@ async def increment_user_count(guild_id, user_id, count=1, minutes=0.0):
                 guild_id, user_id, count, float(minutes)
             )
         finally:
-            await conn.close()
+            await db_pool.release(conn)
         return
 
     async with _batch_lock:
@@ -231,7 +221,7 @@ async def increment_user_source(user_id: int, source: str):
 
     if not _pool:
         DATABASE_URL = os.getenv("DATABASE_URL")
-        conn = await asyncpg.connect(DATABASE_URL)
+        conn = await db_pool.acquire()
         try:
             await conn.execute(
                 """
@@ -243,7 +233,7 @@ async def increment_user_source(user_id: int, source: str):
                 user_id, source
             )
         finally:
-            await conn.close()
+            await db_pool.release(conn)
         return
 
     async with _batch_lock:

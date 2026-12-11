@@ -1,5 +1,6 @@
 import asyncio
 import asyncpg
+from utils.helper_function import db_pool
 import os
 import json
 from typing import Optional, Dict, Tuple
@@ -110,7 +111,7 @@ class UnifiedCacheManager:
 
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 """
                 INSERT INTO prefixes (guild_id, bot_id, prefix)
@@ -132,7 +133,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def reset_prefix(self, guild_id: int, bot_id: int = 0) -> bool:
         """
@@ -144,7 +145,7 @@ class UnifiedCacheManager:
 
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM prefixes WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -162,7 +163,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def invalidate_prefix_cache(self, guild_id: int, bot_id: int = 0) -> None:
         """Remove a specific guild+bot prefix from cache."""
@@ -213,7 +214,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "INSERT INTO blacklist (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING",
                 user_id
@@ -231,7 +232,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     async def remove_user_from_blacklist(self, user_id: int) -> bool:
         """
@@ -249,7 +250,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute("DELETE FROM blacklist WHERE user_id = $1", user_id)
             
             # Update cache immediately
@@ -264,7 +265,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # MAINTENANCE MODE CACHING
@@ -393,7 +394,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "INSERT INTO user_favorites (user_id, track_url, track_title) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
                 user_id, track_url, track_title
@@ -411,7 +412,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     async def remove_user_favorite(self, user_id: int, track_url: str, track_title: str) -> bool:
         """Remove a favorite track for user."""
@@ -420,7 +421,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM user_favorites WHERE user_id = $1 AND track_url = $2 AND track_title = $3",
                 user_id, track_url, track_title
@@ -441,7 +442,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # USER ENGINE CACHING
@@ -465,7 +466,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             if engine is None:
                 await conn.execute(
                     "DELETE FROM user_engine_selection WHERE user_id = $1",
@@ -492,7 +493,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # ENGINE STATUS CACHING
@@ -518,7 +519,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "UPDATE engine_status SET enabled = $1 WHERE engine_id = $2",
                 enabled, engine_id
@@ -539,14 +540,14 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def _fetch_engine_status_from_database(self, engine_id: str) -> bool:
         if not self.DATABASE_URL:
             return True
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow("SELECT enabled FROM engine_status WHERE engine_id = $1", engine_id)
             return row["enabled"] if row else True
         except Exception as e:
@@ -554,7 +555,7 @@ class UnifiedCacheManager:
             return True
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def shift_users_of_disabled_engine(self, disabled_engine_id: str):
         """Shift all users from a disabled engine to a fallback."""
@@ -575,7 +576,7 @@ class UnifiedCacheManager:
         
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             # Find users using the disabled engine
             users = await conn.fetch("SELECT user_id FROM user_engine_selection WHERE engine = $1", disabled_engine_id)
             
@@ -596,7 +597,7 @@ class UnifiedCacheManager:
             print(f"[ERROR] Failed to shift users: {e}")
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # CHANNEL SET CACHING
@@ -619,7 +620,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM player_channels WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -634,7 +635,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def set_channel_set_data(self, guild_id: int, bot_id: int, player_channel_id: int, voice_channel_id: int) -> bool:
         """Set channel set data for guild."""
@@ -643,7 +644,7 @@ class UnifiedCacheManager:
 
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 """
                 INSERT INTO player_channels (guild_id, bot_id, player_channel_id, voice_channel_id)
@@ -669,7 +670,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # TEMP SETUP CACHING
@@ -692,7 +693,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 """
                 INSERT INTO temp_setup (guild_id, bot_id, text_channel_id, category_id)
@@ -713,14 +714,14 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def delete_temp_setup_data(self, guild_id: int, bot_id: int) -> bool:
         if not self.DATABASE_URL:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute("DELETE FROM temp_setup WHERE guild_id = $1 AND bot_id = $2", guild_id, bot_id)
             key = (guild_id, bot_id)
             async with self._lock:
@@ -732,14 +733,14 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def _fetch_temp_setup_from_database(self, guild_id: int, bot_id: int = 0) -> Optional[dict]:
         if not self.DATABASE_URL:
             return None
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow(
                 "SELECT text_channel_id, category_id FROM temp_setup WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -752,7 +753,7 @@ class UnifiedCacheManager:
             return None
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     # =============================================================================
     # TEMP VC ASSIGNMENTS (no-prefix ownership for temp setup bots)
@@ -774,7 +775,7 @@ class UnifiedCacheManager:
                 return self._vc_assignment_cache.get(key)
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow(
                 "SELECT bot_id FROM temp_vc_assignments WHERE guild_id = $1 AND voice_channel_id = $2",
                 guild_id, voice_channel_id
@@ -789,7 +790,7 @@ class UnifiedCacheManager:
             return None
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def claim_vc_assignment(
         self, guild_id: int, voice_channel_id: int, bot_id: int, text_channel_id: int = None
@@ -803,7 +804,7 @@ class UnifiedCacheManager:
             return None
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow(
                 """
                 INSERT INTO temp_vc_assignments (guild_id, voice_channel_id, bot_id, text_channel_id)
@@ -829,7 +830,7 @@ class UnifiedCacheManager:
             return None
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def steal_vc_assignment(
         self, guild_id: int, voice_channel_id: int, new_bot_id: int, expected_old_bot_id: int,
@@ -843,7 +844,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             # Grace window: never steal a freshly-claimed row — the owner may
             # still be mid-connect (join takes ~1s and it isn't in vc.members yet).
             row = await conn.fetchrow(
@@ -864,7 +865,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def delete_vc_assignment(self, guild_id: int, voice_channel_id: int, bot_id: int) -> bool:
         """Release a VC I own (scoped to bot_id = me, never touches another bot's row)."""
@@ -872,7 +873,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM temp_vc_assignments WHERE guild_id = $1 AND voice_channel_id = $2 AND bot_id = $3",
                 guild_id, voice_channel_id, bot_id
@@ -885,7 +886,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def get_bot_vc_assignments(self, guild_id: int, bot_id: int) -> list:
         """Return this bot's active temp VC ownerships in a guild as a list of
@@ -895,7 +896,7 @@ class UnifiedCacheManager:
             return []
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             rows = await conn.fetch(
                 "SELECT voice_channel_id, text_channel_id FROM temp_vc_assignments "
                 "WHERE guild_id = $1 AND bot_id = $2",
@@ -910,7 +911,7 @@ class UnifiedCacheManager:
             return []
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def delete_bot_assignments(self, guild_id: int, bot_id: int) -> bool:
         """Release every VC I own in a guild (config cleared / guild left / restart prune)."""
@@ -918,7 +919,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM temp_vc_assignments WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -933,7 +934,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def delete_all_bot_assignments(self, bot_id: int) -> bool:
         """Release every VC I own across all guilds (called on startup — I hold none yet)."""
@@ -941,7 +942,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute("DELETE FROM temp_vc_assignments WHERE bot_id = $1", bot_id)
             async with self._lock:
                 self._vc_assignment_cache.clear()
@@ -952,7 +953,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def get_temp_setup_bot_ids(self, guild_id: int) -> list:
         """All temp-setup bot ids configured for a guild (for the no-bot-available notifier)."""
@@ -960,7 +961,7 @@ class UnifiedCacheManager:
             return []
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             rows = await conn.fetch(
                 "SELECT DISTINCT bot_id FROM temp_setup WHERE guild_id = $1", guild_id
             )
@@ -970,7 +971,7 @@ class UnifiedCacheManager:
             return []
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     # =============================================================================
     # HIDE CONTROLS CACHING
@@ -995,7 +996,7 @@ class UnifiedCacheManager:
 
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 """
                 INSERT INTO guild_controls (guild_id, bot_id, controls_hidden)
@@ -1016,7 +1017,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # DJ ROLE CACHING  (keyed by guild_id only — common across all bots)
@@ -1040,7 +1041,7 @@ class UnifiedCacheManager:
             return None
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow("SELECT role_id FROM dj_roles WHERE guild_id = $1", guild_id)
             return row["role_id"] if row else None
         except Exception as e:
@@ -1048,7 +1049,7 @@ class UnifiedCacheManager:
             return None
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def set_dj_role(self, guild_id: int, role_id: int) -> bool:
         """Set (or replace) the DJ role for a guild."""
@@ -1056,7 +1057,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 """
                 INSERT INTO dj_roles (guild_id, role_id)
@@ -1074,7 +1075,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def clear_dj_role(self, guild_id: int) -> bool:
         """Remove the DJ role configuration for a guild."""
@@ -1082,7 +1083,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute("DELETE FROM dj_roles WHERE guild_id = $1", guild_id)
             async with self._lock:
                 self._dj_role_cache[guild_id] = None
@@ -1093,7 +1094,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     # =============================================================================
     # DJ COMMAND OVERRIDES CACHING  (per-guild command lock settings)
@@ -1119,7 +1120,7 @@ class UnifiedCacheManager:
             return {}
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             rows = await conn.fetch(
                 "SELECT command_name, locked FROM dj_command_overrides WHERE guild_id = $1", guild_id
             )
@@ -1129,7 +1130,7 @@ class UnifiedCacheManager:
             return {}
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def set_command_dj_lock(self, guild_id: int, command_name: str, locked: bool) -> bool:
         """Insert or update the DJ lock override for one command in a guild."""
@@ -1137,7 +1138,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 """
                 INSERT INTO dj_command_overrides (guild_id, command_name, locked)
@@ -1157,7 +1158,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def reset_command_dj_lock(self, guild_id: int, command_name: str) -> bool:
         """Remove the per-guild override, reverting to the coded default."""
@@ -1165,7 +1166,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM dj_command_overrides WHERE guild_id = $1 AND command_name = $2",
                 guild_id, command_name,
@@ -1180,7 +1181,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def get_all_command_dj_overrides(self, guild_id: int) -> Dict[str, bool]:
         """Alias for get_command_dj_overrides — returns the full override map."""
@@ -1200,7 +1201,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             current_time = asyncio.get_event_loop().time()
             
             async with self._lock:
@@ -1268,7 +1269,7 @@ class UnifiedCacheManager:
             print(f"[ERROR] Failed to preload unified cache: {e}")
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     async def clear_cache(self) -> None:
         """Clear all caches."""
@@ -1350,7 +1351,7 @@ class UnifiedCacheManager:
 
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow(
                 "SELECT prefix FROM prefixes WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -1362,7 +1363,7 @@ class UnifiedCacheManager:
             return self.default_prefix
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     async def _fetch_blacklist_from_database(self, user_id: int) -> bool:
         """Fetch blacklist status from database."""
@@ -1371,7 +1372,7 @@ class UnifiedCacheManager:
             
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow("SELECT 1 FROM blacklist WHERE user_id = $1", user_id)
             return row is not None
             
@@ -1380,7 +1381,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def _check_maintenance_file(self) -> bool:
         """Check maintenance file status."""
@@ -1442,7 +1443,7 @@ class UnifiedCacheManager:
             return []
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             rows = await conn.fetch("SELECT track_url, track_title FROM user_favorites WHERE user_id = $1", user_id)
             return [(row["track_url"], row["track_title"]) for row in rows]
         except Exception as e:
@@ -1450,7 +1451,7 @@ class UnifiedCacheManager:
             return []
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     async def _fetch_user_engine_from_database(self, user_id: int) -> Optional[str]:
         """Fetch user engine from database."""
@@ -1458,7 +1459,7 @@ class UnifiedCacheManager:
             return None
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow("SELECT engine FROM user_engine_selection WHERE user_id = $1", user_id)
             return row["engine"] if row else None
         except Exception as e:
@@ -1466,7 +1467,7 @@ class UnifiedCacheManager:
             return None
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     async def _fetch_channel_set_from_database(self, guild_id: int, bot_id: int = 0) -> Optional[dict]:
         """Fetch channel set from database."""
@@ -1474,7 +1475,7 @@ class UnifiedCacheManager:
             return None
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow(
                 "SELECT player_channel_id, voice_channel_id FROM player_channels WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -1490,7 +1491,7 @@ class UnifiedCacheManager:
             return None
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def _fetch_hide_controls_from_database(self, guild_id: int, bot_id: int = 0) -> bool:
         """Fetch hide controls from database."""
@@ -1498,7 +1499,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             row = await conn.fetchrow(
                 "SELECT controls_hidden FROM guild_controls WHERE guild_id = $1 AND bot_id = $2",
                 guild_id, bot_id
@@ -1509,7 +1510,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
     
     # =============================================================================
     # USER PLAYLISTS CACHING
@@ -1544,7 +1545,7 @@ class UnifiedCacheManager:
             return []
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             rows = await conn.fetch(
                 """
                 SELECT p.id, p.name, COALESCE(COUNT(s.id), 0) AS song_count
@@ -1562,7 +1563,7 @@ class UnifiedCacheManager:
             return []
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def create_user_playlist(self, user_id: int, name: str) -> bool:
         """Create a new named playlist with no songs. Returns False if name already exists."""
@@ -1570,7 +1571,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "INSERT INTO user_playlists (user_id, name) VALUES ($1, $2)",
                 user_id, name,
@@ -1586,7 +1587,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def remove_user_playlist(self, user_id: int, playlist_id: int) -> bool:
         """Delete a playlist and all its songs (cascade)."""
@@ -1594,7 +1595,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM user_playlists WHERE id = $1 AND user_id = $2",
                 playlist_id, user_id,
@@ -1609,7 +1610,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     # ── Playlist songs ────────────────────────────────────────────────────────
 
@@ -1632,7 +1633,7 @@ class UnifiedCacheManager:
             return []
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             rows = await conn.fetch(
                 "SELECT id, track_title, track_author FROM user_playlist_songs WHERE playlist_id = $1 ORDER BY added_at ASC",
                 playlist_id,
@@ -1643,7 +1644,7 @@ class UnifiedCacheManager:
             return []
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def add_song_to_playlist(self, playlist_id: int, user_id: int, title: str, author: str) -> str:
         """
@@ -1657,7 +1658,7 @@ class UnifiedCacheManager:
             return "error"
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             count = await conn.fetchval(
                 "SELECT COUNT(*) FROM user_playlist_songs WHERE playlist_id = $1",
                 playlist_id,
@@ -1683,7 +1684,7 @@ class UnifiedCacheManager:
             return "error"
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     async def remove_songs_from_playlist(self, playlist_id: int, user_id: int, song_ids: list) -> bool:
         """Remove a batch of songs from a playlist by their IDs."""
@@ -1691,7 +1692,7 @@ class UnifiedCacheManager:
             return False
         conn = None
         try:
-            conn = await asyncpg.connect(self.DATABASE_URL)
+            conn = await db_pool.acquire()
             await conn.execute(
                 "DELETE FROM user_playlist_songs WHERE playlist_id = $1 AND id = ANY($2::int[])",
                 playlist_id, song_ids,
@@ -1706,7 +1707,7 @@ class UnifiedCacheManager:
             return False
         finally:
             if conn:
-                await conn.close()
+                await db_pool.release(conn)
 
     def invalidate_user_playlists_cache(self, user_id: int) -> None:
         """Force next read to hit the database."""

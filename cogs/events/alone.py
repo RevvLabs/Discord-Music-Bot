@@ -6,7 +6,7 @@ from utils.helper_function.voice_connected import voice_join_problem
 from utils.helper_function.unified_cache_manager import unified_cache
 from utils.helper_function.music_session import end_session, is_247_enabled, reset_player_state
 from utils.embed_designs.voltricx_events import rejoin_failed
-import asyncpg
+from utils.helper_function import db_pool
 import asyncio
 import os
 from dotenv import load_dotenv
@@ -34,15 +34,10 @@ class AutoStop(commands.Cog):
         self.batch_task = None
 
     async def cog_load(self):
-        """Initialize connection pool when cog loads."""
+        """Attach to the shared connection pool when the cog loads."""
         DATABASE_URL = os.getenv("DATABASE_URL")
         if DATABASE_URL:
-            self.pool = await asyncpg.create_pool(
-                DATABASE_URL,
-                min_size=5,
-                max_size=20,
-                command_timeout=60
-            )
+            self.pool = await db_pool.get_pool()
             # Start batch processing task
             self.batch_task = asyncio.create_task(self._batch_processor())
 
@@ -102,7 +97,7 @@ class AutoStop(commands.Cog):
         if not self.pool:
             # Fallback to direct connection if pool not available
             DATABASE_URL = os.getenv("DATABASE_URL")
-            conn = await asyncpg.connect(DATABASE_URL)
+            conn = await db_pool.acquire()
             try:
                 await conn.execute(
                     """
@@ -114,7 +109,7 @@ class AutoStop(commands.Cog):
                     guild_id, user_id, minutes
                 )
             finally:
-                await conn.close()
+                await db_pool.release(conn)
             return
             
         # Add to batch
@@ -322,10 +317,10 @@ class AutoStop(commands.Cog):
         if self.batch_task:
             self.batch_task.cancel()
 
-        # Process any remaining batch items before unloading
+        # Process any remaining batch items before unloading. The pool is
+        # shared (db_pool) and closed by the launcher, never by this cog.
         if self.pool:
             asyncio.create_task(self._process_batch())
-            asyncio.create_task(self.pool.close())
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(AutoStop(bot))
