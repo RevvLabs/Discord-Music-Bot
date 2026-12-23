@@ -5,6 +5,8 @@
 **One codebase, any number of Discord music bots** — each with its own token, config, database and emoji set,
 with automatic sharding and clustering.
 
+**[🌐 Website](https://mewzik.revvlabs.in/)** · **[🚀 Hosting guide](https://mewzik.revvlabs.in/host.html)** · **[🎮 Commands](https://mewzik.revvlabs.in/commands.html)**
+
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)
 ![discord.py](https://img.shields.io/badge/discord.py-2.x-5865F2?logo=discord&logoColor=white)
 ![Lavalink](https://img.shields.io/badge/Lavalink-v4-FB7299)
@@ -87,7 +89,9 @@ Mewzik talks to Lavalink through **[voltricx](https://github.com/RevvLabs/voltri
 
 ## 🎮 Commands
 
-All commands work as **slash commands** and with the server's **prefix** (default from `PREFIX` in `.env`, change it per server with `setprefix`). Aliases in brackets.
+Search them all, with examples, on the [commands page](https://mewzik.revvlabs.in/commands.html).
+
+All commands work with the server's **prefix** (default from `PREFIX` in `.env`, change it per server with `setprefix`), and as **slash commands** unless marked otherwise. Aliases in brackets.
 
 **DJ** commands need the DJ role only once a server sets one with `djset`.
 
@@ -260,9 +264,13 @@ Maintenance tools for whoever hosts the bot.
 
 ## 🚀 Quick Start
 
-### 1️⃣ Install dependencies
+> **New to hosting a bot?** Follow the [step-by-step hosting guide](https://mewzik.revvlabs.in/host.html). It has the full settings files ready to copy, and fills in the name, prefix and colour you pick on the [home page](https://mewzik.revvlabs.in/).
+
+### 1️⃣ Download the code and install dependencies
 
 ```bash
+git clone https://github.com/RevvLabs/Discord-Music-Bot.git
+cd Discord-Music-Bot
 pip install -r requirements.txt
 ```
 
