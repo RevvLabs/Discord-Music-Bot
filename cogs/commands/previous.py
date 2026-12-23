@@ -20,7 +20,7 @@ class Previous(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="previous", description="Plays the previous track.", aliases=["prev"])
+    @commands.hybrid_command(name="previous", description="Go back and play the previous song again.", aliases=["prev"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

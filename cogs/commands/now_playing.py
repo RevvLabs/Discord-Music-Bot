@@ -116,7 +116,7 @@ class Now_Playing(commands.Cog):
 
     @commands.hybrid_command(
         name="nowplaying", aliases=["np", "info"],
-        description="Displays the current song playing."
+        description="Show an image card with the current song, its progress and who requested it."
     )
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()

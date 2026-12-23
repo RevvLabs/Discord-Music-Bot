@@ -31,7 +31,7 @@ class Seek(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="seek", description="Seek to a specific time in the current track.", aliases=['sk'])
+    @commands.hybrid_command(name="seek", description="Jump to a point in the current song, in seconds or as minutes:seconds.", aliases=['sk'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

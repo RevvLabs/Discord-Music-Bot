@@ -20,7 +20,7 @@ class SaveFavorite(commands.Cog):
 
     @commands.hybrid_command(
         name="savefav",
-        description="Save the currently playing song or all songs in the queue to your favorites.",
+        description="Save the current song, or every song in the queue, to your favorites.",
         aliases=["sf", "like", "save", "addfav", "af", "add"],
     )
     @commands.cooldown(1, 3, BucketType.user)

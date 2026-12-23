@@ -16,7 +16,7 @@ class disconnect(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="disconnect", description="Disconnect the bot from the voice channel.", aliases=["dc"])
+    @commands.hybrid_command(name="disconnect", description="Make the bot leave the voice channel and end the session.", aliases=["dc"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

@@ -62,7 +62,7 @@ class AutoBlacklist(commands.Cog):
             await self.send_blacklist_log(ctx.author, ctx.guild, reason="command spam (auto)")
             await ctx.send(view=bl_design.user_blacklisted())
 
-    @commands.hybrid_command(name="blacklist", description="Blacklist a user from using the bot.", aliases=['bl'])
+    @commands.hybrid_command(name="blacklist", description="Stop a user from using the bot in every server.", aliases=['bl'])
     async def blacklist(self, ctx: commands.Context, user: discord.User):
         try:
             if not is_bot_owner(ctx.author.id):
@@ -83,7 +83,7 @@ class AutoBlacklist(commands.Cog):
         except Exception as e:
             await ctx.send(view=bl_design.error(str(e)))
 
-    @commands.hybrid_command(name="unblacklist", description="Unblacklist a user.", aliases=['ub'])
+    @commands.hybrid_command(name="unblacklist", description="Let a blacklisted user use the bot again.", aliases=['ub'])
     async def unblacklist(self, ctx: commands.Context, user: discord.User):
         try:
             if not is_bot_owner(ctx.author.id):

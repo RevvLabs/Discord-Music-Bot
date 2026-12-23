@@ -19,7 +19,7 @@ class Stop(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="stop", description="Stops the music and leaves the voice channel.", aliases=['st'])
+    @commands.hybrid_command(name="stop", description="Stop the music, reset the player and volume, and leave the voice channel.", aliases=['st'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

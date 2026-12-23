@@ -17,7 +17,7 @@ class Leaderboard(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="leaderboard", description="Displays the server leaderboard.", aliases=['lb', 'l'])
+    @commands.hybrid_command(name="leaderboard", description="Show the 10 members who have played the most songs in this server.", aliases=['lb', 'l'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

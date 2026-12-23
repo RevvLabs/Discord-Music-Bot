@@ -296,7 +296,7 @@ class Profile(commands.Cog):
             fav_count, playlist_count, source_rows, guild_name, icons,
         )
 
-    @commands.hybrid_command(name="profile", description="View your music profile card.", aliases=["pf", "prof"])
+    @commands.hybrid_command(name="profile", description="Show a profile card with songs played, listening time, badges and ranks.", aliases=["pf", "prof"])
     @commands.cooldown(1, 5, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

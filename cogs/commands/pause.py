@@ -19,7 +19,7 @@ class Pause(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="pause", description="Pauses the currently playing track.", aliases=['ps'])
+    @commands.hybrid_command(name="pause", description="Pause the current song. Use resume to continue.", aliases=['ps'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

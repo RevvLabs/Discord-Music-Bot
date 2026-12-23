@@ -883,7 +883,7 @@ class Playlist(commands.Cog):
 
     @commands.hybrid_command(
         name="playlist",
-        description="Manage your playlists — create, add songs, and play them.",
+        description="Create, open, play and edit your saved playlists, or import one from a link.",
         aliases=["pl"],
     )
     @commands.cooldown(1, 5, BucketType.user)

@@ -17,7 +17,7 @@ class Replay(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="replay", description="Plays the current song from the start.", aliases=['rp'])
+    @commands.hybrid_command(name="replay", description="Start the current song again from the beginning.", aliases=['rp'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

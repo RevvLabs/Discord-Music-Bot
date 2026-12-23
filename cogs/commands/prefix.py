@@ -33,7 +33,7 @@ class Prefix(commands.Cog):
 
     @commands.hybrid_command(
         name="setprefix",
-        description="Show or change this server's command prefix (use 'reset' for the default).",
+        description="Show the command prefix, or change it (admins only). Use reset for the default.",
         aliases=["prefix"],
     )
     @commands.guild_only()

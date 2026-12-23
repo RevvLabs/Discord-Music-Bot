@@ -124,7 +124,7 @@ class EngineControl(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="engine-control", aliases=["ec"])
+    @commands.hybrid_command(name="engine-control", description="Choose which music sources are on or off for every server.", aliases=["ec"])
     async def engine_control(self, ctx):
         """Manage engine status globally via a multi-select menu."""
         # Defer to prevent "Application did not respond"

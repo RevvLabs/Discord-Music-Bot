@@ -462,7 +462,7 @@ class ListFavorites(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="favorite", description="List your favorite songs.", aliases=["fav", "f", "favorites"])
+    @commands.hybrid_command(name="favorite", description="Show your favorite songs, with a button to play them all.", aliases=["fav", "f", "favorites"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

@@ -38,6 +38,29 @@ def cache_stats(l1: int, l2: int) -> discord.ui.LayoutView:
     )
 
 
+def cache_overview(l1: int, l2: int, prefix: str) -> discord.ui.LayoutView:
+    return build_basic_layout(
+        title="Search Cache",
+        description=(
+            f"**Searches:** `{l1}`\n**Songs:** `{l2}`\n\n"
+            f"`{prefix}cache stats` — show these numbers\n"
+            f"`{prefix}cache export` — save the cache to a text file\n"
+            f"`{prefix}cache cacheclear` — clear the cache"
+        ),
+    )
+
+
+def cache_cleared(l1: int, l2: int) -> discord.ui.LayoutView:
+    return build_basic_layout(
+        title="Search Cache Cleared",
+        description=f"Removed `{l1}` searches and `{l2}` songs.",
+    )
+
+
+def cache_unavailable() -> discord.ui.LayoutView:
+    return build_basic_layout(description="The search cache is not running, so there is nothing to clear.")
+
+
 def cache_exported(file_path: str) -> discord.ui.LayoutView:
     return build_basic_layout(description=wrap_green(f"Cache exported successfully to `{file_path}`"))
 
@@ -74,7 +97,3 @@ def autoplay_mgr_permission_denied() -> discord.ui.LayoutView:
     return build_basic_layout(
         description="### Permission Denied\nYou need to be a bot owner or AUTOPLAY_CONTROLLERS member to use this command."
     )
-
-
-def visualiser_panel(description: str) -> discord.ui.LayoutView:
-    return build_basic_layout(description=description)

@@ -22,21 +22,25 @@ class CacheManager(commands.Cog):
         if ctx.author.id not in BOT_OWNER_IDS:
             return await ctx.send(view=owner_design.permission_denied(), ephemeral=True)
         
-        await ctx.send_help(ctx.command)
+        # The bot runs with help_command=None, so send_help() would do nothing.
+        stats = voltricx.Pool.get_cache_stats()
+        await ctx.send(view=owner_design.cache_overview(
+            stats['l1_queries'], stats['l2_tracks'], ctx.clean_prefix
+        ))
 
-    @cache.command(name="stats", description="Show HyperCache statistics.", aliases=["s"])
+    @cache.command(name="stats", description="Show how many searches and songs are cached. Works with the prefix only.", aliases=["s"])
     async def stats(self, ctx: commands.Context):
         if ctx.author.id not in BOT_OWNER_IDS:
-            return
+            return await ctx.send(view=owner_design.permission_denied(), ephemeral=True)
 
         stats = voltricx.Pool.get_cache_stats()
         
         await ctx.send(view=owner_design.cache_stats(stats['l1_queries'], stats['l2_tracks']))
 
-    @cache.command(name="export", description="Export full cache data to a file at the root.", aliases=["exp"])
+    @cache.command(name="export", description="Save the search cache to a text file and send it here. Works with the prefix only.", aliases=["exp"])
     async def export(self, ctx: commands.Context):
         if ctx.author.id not in BOT_OWNER_IDS:
-            return
+            return await ctx.send(view=owner_design.permission_denied(), ephemeral=True)
 
         data = voltricx.Pool.export_cache_data()
         bot_name = os.getenv("BOT_NAME", "default")
@@ -62,17 +66,23 @@ class CacheManager(commands.Cog):
             
         await ctx.send(view=owner_design.cache_exported(file_path), file=discord.File(file_path))
 
-    @cache.command(name="cacheclear", description="Clear all cache data.", aliases=["clear", "cc"])
+    @cache.command(name="cacheclear", description="Forget all cached searches so songs are looked up fresh. Works with the prefix only.", aliases=["clear", "cc"])
     async def clear(self, ctx: commands.Context):
         if ctx.author.id not in BOT_OWNER_IDS:
-            return
-            
-        # We don't have a direct clear method on Pool that clears JUST the cache 
-        # without closing nodes, but we can close and reconnect or just clear the caches.
-        # Actually, let's just clear the caches if we can.
-        # HyperCache has a clear method but we need to expose it.
-        # For now, let's just implement stats and export as requested.
-        pass
+            return await ctx.send(view=owner_design.permission_denied(), ephemeral=True)
+
+        # voltricx has no public way to clear the cache without disconnecting
+        # every node, so reach the private HyperCache on the Pool.
+        cache = getattr(voltricx.Pool, "_Pool__cache", None)
+        if cache is None:
+            return await ctx.send(view=owner_design.cache_unavailable())
+
+        before = cache.get_stats()
+        cache.l1.clear()
+        cache.l2.clear()
+        # LFUCache.clear() leaves its hit counts behind, which would break eviction.
+        cache.l2._frequencies.clear()
+        await ctx.send(view=owner_design.cache_cleared(before['l1_queries'], before['l2_tracks']))
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(CacheManager(bot))

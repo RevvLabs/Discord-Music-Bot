@@ -20,7 +20,7 @@ class Stats(commands.Cog):
         self.bot = bot
         self.bot.start_time = time.time()
 
-    @commands.hybrid_command(name="stats", description="Displays bot statistics.", aliases=['sts'])
+    @commands.hybrid_command(name="stats", description="Show uptime, server and user counts, CPU and memory use, and total songs played.", aliases=['sts'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

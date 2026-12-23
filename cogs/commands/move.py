@@ -22,7 +22,7 @@ class Move(commands.Cog):
 
     @commands.hybrid_command(
         name="move",
-        description="Move a queued song from one position to another.",
+        description="Move a song in the queue from one position to another.",
         aliases=["mv"],
     )
     @commands.cooldown(1, 3, BucketType.user)

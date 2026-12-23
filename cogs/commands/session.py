@@ -259,7 +259,7 @@ class Session(commands.Cog):
 
     @commands.hybrid_command(
         name="session",
-        description="Lock or unlock the music session (DJ only).",
+        description="Open a panel to lock the music to yourself, unlock it, or choose who can use it.",
         aliases=["sess"],
     )
     @commands.cooldown(1, 3, BucketType.guild)
@@ -280,7 +280,7 @@ class Session(commands.Cog):
 
     @commands.hybrid_command(
         name="sessionadd",
-        description="Add a user to the locked session so they can use music commands.",
+        description="Let someone use music commands in the session you locked.",
         aliases=["sadd"],
     )
     @commands.cooldown(1, 3, BucketType.guild)
@@ -312,7 +312,7 @@ class Session(commands.Cog):
 
     @commands.hybrid_command(
         name="sessionremove",
-        description="Remove a user from the locked session.",
+        description="Stop someone you added from using your locked session.",
         aliases=["sremove", "srem"],
     )
     @commands.cooldown(1, 3, BucketType.guild)

@@ -52,7 +52,7 @@ class Search(commands.Cog):
 
     @commands.hybrid_command(
         name="search",
-        description="Search for a song across multiple sources",
+        description="Search every enabled source and pick from up to 20 results.",
         aliases=["s"],
     )
     @commands.cooldown(1, 3, BucketType.user)

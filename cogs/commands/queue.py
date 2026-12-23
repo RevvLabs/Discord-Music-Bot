@@ -21,7 +21,7 @@ class Queue(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="queue", description="Displays the current song queue.", aliases=['q'])
+    @commands.hybrid_command(name="queue", description="List the upcoming songs, 10 per page, including ones still loading.", aliases=['q'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

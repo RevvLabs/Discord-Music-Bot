@@ -17,7 +17,7 @@ class History(commands.Cog):
 
     @commands.hybrid_command(
         name="history",
-        description="Show the last 10 tracks played this session.",
+        description="Show the last 10 songs played in this session.",
         aliases=["hist", "recent"],
     )
     @commands.cooldown(1, 5, BucketType.user)

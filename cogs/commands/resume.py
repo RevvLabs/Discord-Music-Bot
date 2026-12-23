@@ -19,7 +19,7 @@ class Resume(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="resume", description="Resumes the currently paused track.", aliases=['res'])
+    @commands.hybrid_command(name="resume", description="Continue a paused song from where it stopped.", aliases=['res'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

@@ -106,7 +106,7 @@ class Skip(commands.Cog):
             print(f"\033[91m[ERROR] Vote Skip General Error\033[0m: {e}")
             return False
 
-    @commands.hybrid_command(name="skip", description="Skip the currently playing track.", aliases=["n", "next"])
+    @commands.hybrid_command(name="skip", description="Skip the current song. With more than 3 listeners, anyone who is not a DJ starts a vote.", aliases=["n", "next"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

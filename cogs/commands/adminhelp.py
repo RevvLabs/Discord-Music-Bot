@@ -1,3 +1,5 @@
+import os
+
 import discord
 from discord.ext import commands
 from discord.ext.commands import BucketType
@@ -6,80 +8,60 @@ from utils.check_decorators.blacklist_checker import is_not_blacklisted
 from utils.check_decorators.maintenance import maintenance_check
 from utils.helper_function.bot_config import EMBED_COLOR
 from utils.helper_function.auto_delete import schedule_delete
+from utils.helper_function.command_catalog import CATEGORIES as CATALOG
 
+
+BOT_OWNER_IDS = {int(x) for x in os.getenv("BOT_OWNER_IDS", "").split(",") if x.strip().isdigit()}
 
 # ── Category data ──────────────────────────────────────────────────────────────
-# Each entry: (command_usage, description, required_permission)
+# Built from the shared catalogue: the admin and owner commands, plus these
+# server tools that members can run too.
 
-CATEGORIES = {
-    "Server Setup": {
-        "emoji": "🔧",
-        "desc": "Configure the bot for your server.",
-        "commands": [
-            ("/setup <text_channel> <voice_channel>", "Set the player text channel and voice channel",    "Administrator"),
-            ("/clearsetup",                           "Remove the channel setup for this server",         "Administrator"),
-            ("/getsetup",                             "View the currently configured channels",           "Administrator"),
-            ("/temp-setup <category> [text_channel]", "Bind bot to a VC category; VC chats work, text channel optional (alternative to /setup)", "Administrator"),
-            ("/clear-tempsetup",                      "Remove the temp setup for this server",            "Administrator"),
-            ("/get-tempsetup",                        "View the current temp setup",                      "Administrator"),
-            ("/setprefix <prefix | reset>",           "Change this server's prefix (reset = .env default)", "Administrator"),
-            ("/button",                               "Toggle player control buttons on/off in the card", "Administrator"),
-        ],
-    },
-    "DJ Role": {
-        "emoji": "🎧",
-        "desc": "Assign and manage the DJ role for your server.",
-        "commands": [
-            ("/djset [role]", "Set the DJ role (no argument = show current)", "Manage Server"),
-            ("/djclear",      "Remove the DJ role from the server",           "Manage Server"),
-        ],
-    },
-    "DJ Command Lock": {
-        "emoji": "🔒",
-        "desc": "Control which commands require the DJ role per server.",
-        "commands": [
-            ("/djlock <command>",   "Lock a command so only the DJ role can use it",               "Manage Server"),
-            ("/djunlock <command>", "Unlock a command so everyone can use it",                     "Manage Server"),
-            ("/djlockstatus",       "Show all currently locked/unlocked commands for this server", "Anyone"),
-        ],
-    },
-    "Bot Owner": {
-        "emoji": "👑",
-        "desc": "Commands restricted to the bot owner only.",
-        "commands": [
-            ("/engine-control",     "Enable or disable individual search engines",        "Bot Owner"),
-            ("/lock <command>",     "Lock a command globally for maintenance",            "Bot Owner"),
-            ("/unlock <command>",   "Unlock a command from maintenance",                  "Bot Owner"),
-            ("/locked",             "List all commands currently locked for maintenance", "Bot Owner"),
-            ("/forcefix",           "Force-fix all voice connections across all guilds",  "Bot Owner"),
-            ("/unblacklist <user>", "Remove a user from the blacklist",                   "Bot Owner"),
-            ("/backup",             "Backup .env, emojis.py, and the database to DMs",   "Bot Owner"),
-            ("/debugbot",           "Toggle detailed voltricx debug logging",             "Bot Owner"),
-            ("/node",               "Display Lavalink node info (compact)",               "Bot Owner"),
-            ("/realnode",           "Display detailed Lavalink node info",                "Bot Owner"),
-            ("/visualiser",         "Visualise all owner commands and their status",      "Bot Owner"),
-            ("cache stats",         "Show unified cache statistics",                      "Bot Owner"),
-            ("cache export",        "Export full cache data to a file",                   "Bot Owner"),
-            ("cache cacheclear",    "Clear all in-memory cache data",                     "Bot Owner"),
-        ],
-    },
-    "Utilities": {
-        "emoji": "🛠️",
-        "desc": "General-purpose utilities for server managers.",
-        "commands": [
-            ("/fix", "Fix the bot's voice connection in this server", "Anyone in VC"),
-        ],
-    },
+_ALSO_SHOWN = {
+    "djlockstatus": "Anyone",
+    "fix": "Anyone in VC",
+    "setprefix": "Administrator (to change)",
 }
+
+
+def _entry(category, name, args, desc, who, _example):
+    # `cache` is a prefix-only command group, so it has no slash form.
+    usage = f"{'' if name.startswith('cache ') else '/'}{name} {args}".strip()
+    if name in _ALSO_SHOWN:
+        permission = _ALSO_SHOWN[name]
+    elif who == "owner":
+        permission = "Bot Owner"
+    else:
+        permission = "Manage Server" if category == "DJ & Session" else "Administrator"
+    return (usage, desc, permission)
+
+
+CATEGORIES = {}
+for _name, _data in CATALOG.items():
+    _commands = [
+        _entry(_name, *cmd)
+        for cmd in _data["commands"]
+        if cmd[3] in ("admin", "owner") or cmd[0] in _ALSO_SHOWN
+    ]
+    if _commands:
+        CATEGORIES[_name] = {"emoji": _data["emoji"], "desc": _data["desc"], "commands": _commands}
 
 OVERVIEW_ORDER = list(CATEGORIES.keys())
 
 
-def _build_container(category: str | None) -> discord.ui.Container:
+def _status_dot(bot, usage: str) -> str:
+    """🟢 if the command is loaded, 🔴 if its cog failed to load."""
+    name = usage.lstrip("/").split(" <")[0].split(" [")[0]
+    return "🟢 " if bot.get_command(name) else "🔴 "
+
+
+def _build_container(category: str | None, status_bot=None) -> discord.ui.Container:
+    """Pass status_bot (bot owners only) to show whether owner commands loaded."""
     if category and category in CATEGORIES:
         cat = CATEGORIES[category]
+        show_status = status_bot is not None and category == "Bot Owner"
         lines = "\n".join(
-            f"`{cmd}` — {desc}\n> *Requires: {perm}*"
+            f"{_status_dot(status_bot, cmd) if show_status else ''}`{cmd}` — {desc}\n> *Requires: {perm}*"
             for cmd, desc, perm in cat["commands"]
         )
         return discord.ui.Container(
@@ -126,7 +108,8 @@ class AdminHelpDropdown(discord.ui.Select):
         cat = None if selected == "overview" else selected
 
         view = discord.ui.LayoutView()
-        view.add_item(_build_container(cat))
+        is_owner = interaction.user.id in BOT_OWNER_IDS
+        view.add_item(_build_container(cat, interaction.client if is_owner else None))
         row = discord.ui.ActionRow()
         row.add_item(AdminHelpDropdown())
         view.add_item(row)
@@ -162,7 +145,7 @@ class AdminHelp(commands.Cog):
 
     @commands.hybrid_command(
         name="adminhelp",
-        description="Show all admin, DJ, and bot-owner commands.",
+        description="Browse the admin and bot owner commands and the permission each one needs.",
         aliases=["ahelp", "adminh"],
     )
     @commands.cooldown(1, 5, BucketType.user)

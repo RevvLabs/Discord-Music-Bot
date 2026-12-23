@@ -169,7 +169,7 @@ class Play(commands.Cog):
     async def get_user_engine(self, user_id):
         return await unified_cache.get_user_engine(user_id)
 
-    @commands.hybrid_command(name="play", description="Play a song or playlist.", aliases=["p"])
+    @commands.hybrid_command(name="play", description="Play a song, playlist or album by name or link. Adds it to the queue if music is playing.", aliases=["p"])
     @commands.cooldown(1, 2, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

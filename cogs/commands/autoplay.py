@@ -32,7 +32,7 @@ class AutoPlay(commands.Cog):
 
     @commands.hybrid_command(
         name="autoplay",
-        description="Toggle autoplay: keep playing similar songs when the queue ends.",
+        description="Turn autoplay on or off. When on, similar songs keep playing after the queue ends.",
         aliases=["auto", "ap"],
     )
     @commands.cooldown(1, 5, BucketType.user)

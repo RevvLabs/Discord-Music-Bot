@@ -35,7 +35,7 @@ class ForceFixCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="forcefix", description="Force fixes all voice connections.", aliases=["ff"])
+    @commands.hybrid_command(name="forcefix", description="Disconnect the bot from voice in every server. Stops all music and asks you to confirm.", aliases=["ff"])
     async def forcefix(self, ctx: commands.Context):
         if ctx.author.id not in BOT_OWNER_IDS:
             return await ctx.send(view=owner_design.permission_denied())

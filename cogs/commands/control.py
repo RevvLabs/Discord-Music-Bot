@@ -36,7 +36,7 @@ class Controls(commands.Cog):
     async def _update_controls_in_db(self, guild_id: int, hide: bool):
         await unified_cache.set_hide_controls(guild_id, self.bot.user.id, hide)
 
-    @commands.hybrid_command(name="button", description="Toggle the visibility of the music control buttons.", aliases=['btn'])
+    @commands.hybrid_command(name="button", description="Show or hide the control buttons on the player card.", aliases=['btn'])
     @admin_or_owner()
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()

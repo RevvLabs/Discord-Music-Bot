@@ -19,7 +19,7 @@ class Join(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="join", description="Join the voice channel that the user is in.", aliases=["j"])
+    @commands.hybrid_command(name="join", description="Bring the bot into your voice channel without playing anything.", aliases=["j"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

@@ -19,7 +19,7 @@ class DebugBot(commands.Cog):
 
     @commands.hybrid_command(
         name="debugbot",
-        description="Toggle detailed voltricx debug logging on or off.",
+        description="Turn detailed player logs in the bot console on or off.",
         aliases=["debug", "dbg"],
     )
     async def debugbot(self, ctx: commands.Context) -> None:

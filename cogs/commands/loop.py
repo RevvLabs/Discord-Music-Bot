@@ -20,7 +20,7 @@ class Loop(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="loop", description="Cycle loop mode: off → track → queue → off.", aliases=['lp'])
+    @commands.hybrid_command(name="loop", description="Switch loop mode each time you use it: current song, whole queue, then off.", aliases=['lp'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()
@@ -51,7 +51,7 @@ class Loop(commands.Cog):
         except Exception as e:
             await ctx.send(view=loop_design.error(str(e)), ephemeral=True)
 
-    @commands.hybrid_command(name="loopqueue", description="Toggle queue loop mode on/off.", aliases=['lq', 'qloop'])
+    @commands.hybrid_command(name="loopqueue", description="Turn repeating the whole queue on or off.", aliases=['lq', 'qloop'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

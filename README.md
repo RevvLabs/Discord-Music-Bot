@@ -89,89 +89,158 @@ Mewzik talks to Lavalink through **[voltricx](https://github.com/RevvLabs/voltri
 
 All commands work as **slash commands** and with the server's **prefix** (default from `PREFIX` in `.env`, change it per server with `setprefix`). Aliases in brackets.
 
+**DJ** commands need the DJ role only once a server sets one with `djset`.
+
 <details open>
 <summary><b>🎵 Playback</b></summary>
 
-| Command | What it does |
-|---|---|
-| `play <song or link>` (`p`) | Play a song, playlist or album from any source |
-| `search <song>` (`s`) | Pick from up to 20 results across sources |
-| `pause` (`ps`) · `resume` (`res`) | Pause / resume |
-| `skip` (`n`, `next`) · `previous` (`prev`) | Next song / go back one song |
-| `seek <90 \| 1:30>` (`sk`) | Jump to a time (seconds or m:ss) |
-| `replay` (`rp`) | Restart the current song |
-| `volume <1-100>` (`v`, `vol`) | Set the volume |
-| `nowplaying` (`np`, `info`) | Now-playing image card |
-| `lyrics` (`ly`) | Lyrics for the current song |
-| `autoplay` (`ap`) | Toggle similar-song autoplay |
-| `join` (`j`) · `stop` (`st`) · `disconnect` (`dc`) | Join / stop / leave |
+Start music and control what is playing.
+
+| Command | Who | What it does |
+|---|---|---|
+| `play <song or link>` (`p`) | Everyone | Play a song, playlist or album by name or link. Adds it to the queue if music is playing. |
+| `search <song>` (`s`) | Everyone | Search every enabled source and pick from up to 20 results. |
+| `dedicate <user> <song>` (`d`) | DJ | Play a song for someone and post a dedication card that mentions them. |
+| `pause` (`ps`) | Everyone | Pause the current song. Use resume to continue. |
+| `resume` (`res`) | Everyone | Continue a paused song from where it stopped. |
+| `skip` (`n`, `next`) | Everyone | Skip the current song. With more than 3 listeners, anyone who is not a DJ starts a vote. |
+| `previous` (`prev`) | Everyone | Go back and play the previous song again. |
+| `seek <time>` (`sk`) | Everyone | Jump to a point in the current song, in seconds or as minutes:seconds. |
+| `replay` (`rp`) | Everyone | Start the current song again from the beginning. |
+| `volume <1-100>` (`v`, `vol`) | Everyone | Set the playback volume for everyone, from 1 to 100. |
+| `autoplay` (`ap`, `auto`) | Everyone | Turn autoplay on or off. When on, similar songs keep playing after the queue ends. |
+| `nowplaying` (`np`, `info`) | Everyone | Show an image card with the current song, its progress and who requested it. |
+| `lyrics` (`ly`, `lyric`) | Everyone | Find and show the lyrics of the current song. |
+| `join` (`j`) | Everyone | Bring the bot into your voice channel without playing anything. |
+| `stop` (`st`) | Everyone | Stop the music, reset the player and volume, and leave the voice channel. |
+| `disconnect` (`dc`) | Everyone | Make the bot leave the voice channel and end the session. |
 
 </details>
 
 <details>
 <summary><b>📜 Queue</b></summary>
 
-| Command | What it does |
-|---|---|
-| `queue` (`q`) | Paged queue, including songs still loading |
-| `shuffle` (`sh`) | Shuffle queued *and* still-loading songs |
-| `move <from> <to>` (`mv`) · `remove <pos>` (`rm`) | Reorder / remove |
-| `clearqueue` (`cq`) | Clear the queue and stop background loading |
-| `loop` (`lp`) · `loopqueue` (`lq`) | Loop the song / the queue |
-| `history` (`hist`) | Songs played this session |
-| `dedicate <user> <song>` (`d`) | Play a song for someone |
+Arrange what plays next.
+
+| Command | Who | What it does |
+|---|---|---|
+| `queue` (`q`) | Everyone | List the upcoming songs, 10 per page, including ones still loading. |
+| `shuffle` (`sh`) | DJ | Put the upcoming songs in a random order, including ones still loading. |
+| `move <from> <to>` (`mv`) | DJ | Move a song in the queue from one position to another. |
+| `remove <position>` (`rm`) | Everyone | Remove one song from the queue by its position. |
+| `clearqueue` (`cq`, `clear`) | Everyone | Remove every upcoming song and stop loading more. The current song keeps playing. |
+| `loop` (`lp`) | Everyone | Switch loop mode each time you use it: current song, whole queue, then off. |
+| `loopqueue` (`lq`, `qloop`) | Everyone | Turn repeating the whole queue on or off. |
+| `history` (`hist`, `recent`) | Everyone | Show the last 10 songs played in this session. |
 
 </details>
 
 <details>
 <summary><b>🎛️ Filters</b></summary>
 
-`bassboost` · `nightcore` · `vaporwave` · `karaoke` · `8d` · `chipmunk` · `deepvoice` · `reset` — full names only.
+Change how the music sounds.
+
+| Command | Who | What it does |
+|---|---|---|
+| `bassboost` | DJ | Turn stronger bass on or off. |
+| `nightcore` | DJ | Turn nightcore on or off: faster and higher pitched. |
+| `vaporwave` | DJ | Turn vaporwave on or off: slower and lower pitched. |
+| `karaoke` | DJ | Turn karaoke on or off: lowers the vocals so you can sing along. |
+| `8d` | DJ | Turn 8D audio on or off: the sound moves around you. Best with headphones. |
+| `chipmunk` | DJ | Turn the chipmunk effect on or off: very high pitched voices. |
+| `deepvoice` | DJ | Turn the deep voice effect on or off: much lower pitched voices. |
+| `reset` | DJ | Turn off all audio filters and return to normal sound. |
 
 </details>
 
 <details>
-<summary><b>⭐ Personal</b></summary>
+<summary><b>⭐ Library</b></summary>
 
-| Command | What it does |
-|---|---|
-| `favorite` (`fav`) · `savefav` (`sf`) | Play / save favorites |
-| `playlist` (`pl`) | Saved playlists (up to `PLAYLIST_MAX_SONGS` songs; default 200, import from links) |
-| `profile [user]` (`pf`) | Profile card — badges, listener rank, global & server stats |
-| `leaderboard` (`lb`) | Server leaderboard |
-| `engine` (`eng`) | Choose your default search source |
+Your playlists, favorites and search source.
 
-</details>
-
-<details>
-<summary><b>🎚️ DJ & session</b></summary>
-
-| Command | What it does |
-|---|---|
-| `session` (`sess`) | Session panel: lock / unlock, add or remove members with dropdowns |
-| `sessionadd <user>` (`sadd`) · `sessionremove <user>` (`srem`) | Same, as commands |
-| `djset <role>` · `djclear` | Set / clear the DJ role |
-| `djlock <cmd>` · `djunlock <cmd>` · `djlockstatus` | Restrict single commands to DJs |
+| Command | Who | What it does |
+|---|---|---|
+| `playlist [number]` (`pl`) | Everyone | Create, open, play and edit your saved playlists, or import one from a link. |
+| `favorite` (`fav`, `f`, `favorites`) | Everyone | Show your favorite songs, with a button to play them all. |
+| `savefav` (`sf`, `like`, `save`, `addfav`, `af`, `add`) | Everyone | Save the current song, or every song in the queue, to your favorites. |
+| `engine` (`eng`) | DJ | Choose which source your searches use, such as YouTube or Spotify, or Auto. |
 
 </details>
 
 <details>
-<summary><b>⚙️ Server setup</b> (admins)</summary>
+<summary><b>📊 Stats & Help</b></summary>
 
-| Command | What it does |
-|---|---|
-| `setup <text> <voice>` · `getsetup` · `clearsetup` | Bind the bot to one channel pair (24/7, no-prefix) |
-| `temp-setup <category> [text]` (`ts`) · `get-tempsetup` · `clear-tempsetup` | Bind to a voice category; voice chats work, text channel optional |
-| `setprefix [prefix \| reset]` (`prefix`) | Show or change the server prefix |
-| `fix` (`fx`) | Repair the voice connection |
-| `help` (`h`) · `adminhelp` (`ahelp`) · `ping` · `stats` | Info |
+Profiles, rankings and bot information.
+
+| Command | Who | What it does |
+|---|---|---|
+| `profile [user]` (`pf`, `prof`) | Everyone | Show a profile card with songs played, listening time, badges and ranks. |
+| `leaderboard` (`lb`, `l`) | Everyone | Show the 10 members who have played the most songs in this server. |
+| `help [command]` (`h`, `cmds`) | Everyone | Browse commands by category, or see the details of one command. |
+| `stats` (`sts`) | Everyone | Show uptime, server and user counts, CPU and memory use, and total songs played. |
+| `ping` (`pg`, `latency`) | Everyone | Show how quickly the bot responds and its connection delay to Discord. |
+| `adminhelp` (`ahelp`, `adminh`) | Everyone | Browse the admin and bot owner commands and the permission each one needs. |
 
 </details>
 
 <details>
-<summary><b>🔧 Owner only</b></summary>
+<summary><b>🎧 DJ & Session</b></summary>
 
-`blacklist` · `unblacklist` · `lock` / `unlock` / `locked` (maintenance) · `node` · `realnode` · `cache` · `engine-control` · `forcefix` · `debugbot` · `visualiser` · `backup`
+Decide who can control the music.
+
+| Command | Who | What it does |
+|---|---|---|
+| `session` (`sess`) | DJ | Open a panel to lock the music to yourself, unlock it, or choose who can use it. |
+| `sessionadd <user>` (`sadd`) | DJ | Let someone use music commands in the session you locked. |
+| `sessionremove <user>` (`sremove`, `srem`) | DJ | Stop someone you added from using your locked session. |
+| `djset [role]` (`setdj`) | Admin | Choose the DJ role, or show the current one if you leave the role out. |
+| `djclear` (`cleardj`) | Admin | Remove the DJ role, so DJ commands are open to everyone. |
+| `djlock <command>` (`lockdj`) | Admin | Make a command usable only by members with the DJ role. |
+| `djunlock <command>` (`unlockdj`) | Admin | Open a DJ command to everyone. |
+| `djlockstatus` (`djstatus`, `lockstatus`) | Everyone | Show which commands need the DJ role in this server. |
+
+</details>
+
+<details>
+<summary><b>⚙️ Server Setup</b></summary>
+
+Bind the bot to channels and adjust server settings.
+
+| Command | Who | What it does |
+|---|---|---|
+| `setup <text channel> <voice channel>` (`chset`, `setchannel`) | Admin | Limit the bot to one text channel and one voice channel. Cannot be used with temp-setup. |
+| `getsetup` (`gsetup`, `showsetup`) | Admin | Show the text and voice channels chosen with setup. |
+| `clearsetup` (`csetup`, `resetsetup`) | Admin | Remove the setup channels. |
+| `temp-setup <category> [text channel]` (`ts`, `tempsetup`) | Admin | Limit the bot to the voice channels in one category. Cannot be used with setup. |
+| `get-tempsetup` (`gts`, `gettempsetup`) | Admin | Show the category and text channel chosen with temp-setup. |
+| `clear-tempsetup` (`cts`, `cleartempsetup`) | Admin | Remove the temp-setup category. |
+| `setprefix [prefix \| reset]` (`prefix`) | Everyone | Show the command prefix, or change it (admins only). Use reset for the default. |
+| `button` (`btn`) | Admin | Show or hide the control buttons on the player card. |
+| `fix` (`fx`) | Everyone | Disconnect a stuck bot from voice so you can start the music again. |
+
+</details>
+
+<details>
+<summary><b>👑 Bot Owner</b></summary>
+
+Maintenance tools for whoever hosts the bot.
+
+| Command | Who | What it does |
+|---|---|---|
+| `blacklist <user>` (`bl`) | Owner | Stop a user from using the bot in every server. |
+| `unblacklist <user>` (`ub`) | Owner | Let a blacklisted user use the bot again. |
+| `lock <command> [reason]` (`mlock`, `maintlock`) | Owner | Turn a command off for everyone except bot owners, with an optional reason. |
+| `unlock <command>` (`munlock`, `maintunlock`) | Owner | Turn a locked command back on. |
+| `locked` (`mlocked`, `locks`) | Owner | List the commands that are turned off, with the reasons given. |
+| `node` (`nodes`, `nd`) | Owner | Show Lavalink server health: status, uptime, players, memory and CPU. Hides login details. |
+| `realnode` (`rn`, `rnode`) | Owner | Like node, but also shows the Lavalink address and password. Use it in a private channel. |
+| `cache stats` (`s`) | Owner | Show how many searches and songs are cached. Works with the prefix only. |
+| `cache export` (`exp`) | Owner | Save the search cache to a text file and send it here. Works with the prefix only. |
+| `cache cacheclear` (`clear`, `cc`) | Owner | Forget all cached searches so songs are looked up fresh. Works with the prefix only. |
+| `engine-control` (`ec`) | Owner | Choose which music sources are on or off for every server. |
+| `forcefix` (`ff`) | Owner | Disconnect the bot from voice in every server. Stops all music and asks you to confirm. |
+| `debugbot` (`debug`, `dbg`) | Owner | Turn detailed player logs in the bot console on or off. |
+| `backup` (`bk`, `bkp`) | Owner | Send you a DM with the .env file, emojis and database. Contains secrets, so keep it safe. |
 
 </details>
 

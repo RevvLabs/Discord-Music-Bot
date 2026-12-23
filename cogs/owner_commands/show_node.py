@@ -14,7 +14,7 @@ class LavalinkShowNodeInfo(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="node", description="Display detailed information about Lavalink nodes.", aliases=["nodes", "nd"])
+    @commands.hybrid_command(name="node", description="Show Lavalink server health: status, uptime, players, memory and CPU. Hides login details.", aliases=["nodes", "nd"])
     async def node(self, ctx: commands.Context):
         if ctx.author.id not in BOT_OWNER_IDS:
             return await ctx.send(view=owner_design.permission_denied())

@@ -21,7 +21,7 @@ class GuildFixCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="fix", description="Fixes the voice connection for this guild only.", aliases=["fx"])
+    @commands.hybrid_command(name="fix", description="Disconnect a stuck bot from voice so you can start the music again.", aliases=["fx"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

@@ -18,7 +18,7 @@ class Shuffle(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="shuffle", description="Shuffle the current queue.", aliases=['sh'])
+    @commands.hybrid_command(name="shuffle", description="Put the upcoming songs in a random order, including ones still loading.", aliases=['sh'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

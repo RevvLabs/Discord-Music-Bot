@@ -51,7 +51,7 @@ class Dedicate(commands.Cog):
         except Exception:
             return None
 
-    @commands.hybrid_command(name="dedicate", description="Dedicate a song to a user. Usage: /dedicate @user <song name>", aliases=["d"])
+    @commands.hybrid_command(name="dedicate", description="Play a song for someone and post a dedication card that mentions them.", aliases=["d"])
     @commands.cooldown(1, 2, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

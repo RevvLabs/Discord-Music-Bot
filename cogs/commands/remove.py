@@ -21,7 +21,7 @@ class Remove(commands.Cog):
 
     @commands.hybrid_command(
         name="remove",
-        description="Removes a song from the queue by its position.",
+        description="Remove one song from the queue by its position.",
         aliases=["rm"],
     )
     @commands.cooldown(1, 3, BucketType.user)

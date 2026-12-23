@@ -19,7 +19,7 @@ class Clear(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="clearqueue", description="Clean the current queue.", aliases=["cq", "clear"])
+    @commands.hybrid_command(name="clearqueue", description="Remove every upcoming song and stop loading more. The current song keeps playing.", aliases=["cq", "clear"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

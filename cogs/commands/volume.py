@@ -17,7 +17,7 @@ class volume(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="volume", description="Adjusts the volume of the music player.", aliases=["v", "vol"])
+    @commands.hybrid_command(name="volume", description="Set the playback volume for everyone, from 1 to 100.", aliases=["v", "vol"])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

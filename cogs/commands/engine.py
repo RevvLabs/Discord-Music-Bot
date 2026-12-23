@@ -17,7 +17,7 @@ class EngineSelector(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
-    @commands.hybrid_command(name="engine", description="Choose your search engine.", aliases=['eng'])
+    @commands.hybrid_command(name="engine", description="Choose which source your searches use, such as YouTube or Spotify, or Auto.", aliases=['eng'])
     @commands.cooldown(1, 3, BucketType.user)
     @is_not_blacklisted()
     @maintenance_check()

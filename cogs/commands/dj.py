@@ -19,7 +19,7 @@ class DJ(commands.Cog):
 
     @commands.hybrid_command(
         name="djset",
-        description="Set the DJ role. Members with this role skip tracks instantly (no vote).",
+        description="Choose the DJ role, or show the current one if you leave the role out.",
         aliases=["setdj"],
     )
     @commands.cooldown(1, 3, BucketType.guild)
@@ -45,7 +45,7 @@ class DJ(commands.Cog):
 
     @commands.hybrid_command(
         name="djclear",
-        description="Remove the DJ role — everyone goes back to vote-to-skip.",
+        description="Remove the DJ role, so DJ commands are open to everyone.",
         aliases=["cleardj"],
     )
     @commands.cooldown(1, 3, BucketType.guild)
@@ -63,7 +63,7 @@ class DJ(commands.Cog):
 
     @commands.hybrid_command(
         name="djlock",
-        description="Lock a command so only the DJ role can use it.",
+        description="Make a command usable only by members with the DJ role.",
         aliases=["lockdj"],
     )
     @commands.cooldown(1, 3, BucketType.guild)
@@ -101,7 +101,7 @@ class DJ(commands.Cog):
 
     @commands.hybrid_command(
         name="djunlock",
-        description="Unlock a command so everyone can use it (removes DJ restriction).",
+        description="Open a DJ command to everyone.",
         aliases=["unlockdj"],
     )
     @commands.cooldown(1, 3, BucketType.guild)
@@ -130,7 +130,7 @@ class DJ(commands.Cog):
 
     @commands.hybrid_command(
         name="djlockstatus",
-        description="Show which commands are DJ-locked in this server.",
+        description="Show which commands need the DJ role in this server.",
         aliases=["djstatus", "lockstatus"],
     )
     @commands.cooldown(1, 5, BucketType.guild)
