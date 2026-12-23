@@ -234,9 +234,9 @@ Maintenance tools for whoever hosts the bot.
 | `locked` (`mlocked`, `locks`) | Owner | List the commands that are turned off, with the reasons given. |
 | `node` (`nodes`, `nd`) | Owner | Show Lavalink server health: status, uptime, players, memory and CPU. Hides login details. |
 | `realnode` (`rn`, `rnode`) | Owner | Like node, but also shows the Lavalink address and password. Use it in a private channel. |
-| `cache stats` (`s`) | Owner | Show how many searches and songs are cached. Works with the prefix only. |
-| `cache export` (`exp`) | Owner | Save the search cache to a text file and send it here. Works with the prefix only. |
-| `cache cacheclear` (`clear`, `cc`) | Owner | Forget all cached searches so songs are looked up fresh. Works with the prefix only. |
+| `cache stats` (`cache s`, `hc s`) | Owner | Show how many searches and songs are cached. Works with the prefix only. |
+| `cache export` (`cache exp`, `hc exp`) | Owner | Save the search cache to a text file and send it here. Works with the prefix only. |
+| `cache cacheclear` (`cache clear`, `cache cc`, `hc cc`) | Owner | Forget all cached searches so songs are looked up fresh. Works with the prefix only. |
 | `engine-control` (`ec`) | Owner | Choose which music sources are on or off for every server. |
 | `forcefix` (`ff`) | Owner | Disconnect the bot from voice in every server. Stops all music and asks you to confirm. |
 | `debugbot` (`debug`, `dbg`) | Owner | Turn detailed player logs in the bot console on or off. |

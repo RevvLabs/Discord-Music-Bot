@@ -145,7 +145,7 @@ class Help(commands.Cog):
                 found = find_command(command.qualified_name) if command else None
                 if found:
                     category, (name, args, desc, who, example) = found
-                    aliases = ", ".join(f"` {a} `" for a in command.aliases) or "` None `"
+                    aliases = ", ".join(f"` {f'{command.full_parent_name} {a}'.strip()} `" for a in command.aliases) or "` None `"
                     embed = discord.Embed(
                         title=f"Help: {name}",
                         description=desc,
@@ -160,7 +160,7 @@ class Help(commands.Cog):
                     embed.add_field(name="Example", value=f"```{prefix}{example}```", inline=False)
                     schedule_delete(await ctx.send(embed=embed))
                 elif command and command.name not in EXCLUDED_COMMANDS:
-                    aliases = ", ".join(f"` {a} `" for a in command.aliases) or "` None `"
+                    aliases = ", ".join(f"` {f'{command.full_parent_name} {a}'.strip()} `" for a in command.aliases) or "` None `"
                     embed = discord.Embed(
                         title=f"Help: {command.qualified_name}",
                         color=EMBED_COLOR,
