@@ -95,7 +95,7 @@ for (const pre of document.querySelectorAll('pre')) {
 const q = document.querySelector('#filter');
 if (q) {
   const tabs = document.querySelectorAll('.chips button');
-  let cat = '';
+  let cat = '', opened = null;
   const apply = () => {
     const term = q.value.trim().toLowerCase().replace(/^[./]/, '');
     let shown = 0;
@@ -109,6 +109,10 @@ if (q) {
       s.hidden = !any;
     }
     document.querySelector('#none').hidden = shown > 0;
+    // A search that leaves one command opens it. Rows opened by hand are left alone.
+    opened?.removeAttribute('open'); opened = null;
+    const only = shown === 1 && term && document.querySelector('section.group:not([hidden]) .cmd:not([hidden])');
+    if (only && !only.open) { only.open = true; opened = only; }
   };
   q.oninput = apply;
   tabs.forEach((tab) => (tab.onclick = () => {
