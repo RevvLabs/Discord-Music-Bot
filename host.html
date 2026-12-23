@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host your own · Mewzik</title><meta name="description" content="Mewzik: an open source, self-hosted Discord music bot.">
+<meta name="theme-color" content="#0c343c">
+<meta property="og:title" content="Host your own · Mewzik"><meta property="og:description" content="Name it, colour it and host it yourself."><meta property="og:type" content="website">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=DM+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css"><script>(function(){var d=document.documentElement,t;d.classList.add('js');try{t=localStorage.getItem('theme')}catch(e){}d.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})()</script></head>
+<body><div id="progress"></div>
+<header><nav class="wrap" aria-label="Main"><a class="logo" href="index.html"><img src="icon.svg" alt="" width="42" height="42">Mewzik</a><a class="link" href="index.html">Home</a><a class="link" href="commands.html">Commands</a><a class="link" href="host.html" aria-current=page>Host</a><a class="link" href="https://github.com/RevvLabs/Discord-Music-Bot">GitHub</a><button type="button" class="theme" aria-label="Switch theme"><svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 019.500 4 8 8 0 1020 14.500z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M19 5l-1.500 1.500M6.500 17.500L5 19"/></svg></button></nav></header>
+<main class="wrap"><div class="title"><div class="peek"><picture><source srcset="img/cat-yarn-still.svg" media="(prefers-reduced-motion: reduce)"><img src="img/cat-yarn.svg" alt="A cat on a cushion playing with a ball of yarn" width="330" height="296"></picture></div><h1>Host your own</h1><p class="sub">Six steps to your own music bot. First install Python 3.12, PostgreSQL and Java 17, or newer versions of them.</p></div><div class="steps"><nav class="toc" aria-label="Steps"><a href="#s0">Create your bot on Discord</a><a href="#s1">Download the code</a><a href="#s2">Create a database</a><a href="#s3">Start the music server</a><a href="#s4">Add your bot’s details</a><a href="#s5">Start your bot</a><a href="#s6">Something not working?</a></nav><div><section class="step" id="s0"><h2><span class="num">1</span>Create your bot on Discord</h2><ol>
+<li>Open the <a href="https://discord.com/developers/applications">Developer Portal</a> and choose <strong>New Application</strong>.</li>
+<li>In <strong>Bot</strong>, choose <strong>Reset Token</strong>. Save the token for step 5 and keep it secret.</li>
+<li>On the same page, turn on <strong>Server Members Intent</strong> and <strong>Message Content Intent</strong>.</li>
+<li>In <strong>OAuth2 → URL Generator</strong>, tick <code>bot</code> and <code>applications.commands</code>, then Send Messages, Embed Links, Connect and Speak. Open the link to invite your bot.</li></ol>
+
+</section><section class="step" id="s1"><h2><span class="num">2</span>Download the code</h2>
+<pre><code>git clone https://github.com/RevvLabs/Discord-Music-Bot.git</code></pre><pre><code>cd Discord-Music-Bot</code></pre><pre><code>pip install -r requirements.txt</code></pre>
+
+</section><section class="step" id="s2"><h2><span class="num">3</span>Create a database</h2><p>Open PostgreSQL with <code>psql</code> and run these, using your own password.</p>
+<pre><code>CREATE USER mybot WITH PASSWORD 'db-password';</code></pre><pre><code>CREATE DATABASE mybot OWNER mybot;</code></pre>
+
+</section><section class="step" id="s3"><h2><span class="num">4</span>Start the music server</h2>
+<ol><li>Download <code>Lavalink.jar</code> from its <a href="https://github.com/lavalink-devs/Lavalink/releases">releases page</a> into the project folder.</li>
+<li>In the same folder, create a file named <code>application.yml</code> and paste all of this.</li>
+<li>On line 34, change the highlighted password to your own.</li></ol>
+<figure class="full"><figcaption>application.yml<small>172 lines</small></figcaption><pre><code tabindex="0" data-lenis-prevent><span class="com">## Lavalink settings. Keep this file private.</span>
+
+lavalink:
+    plugins:
+        - dependency: com.github.topi314.lavasearch:lavasearch-plugin:1.0.0
+          snapshot: false
+        - dependency: com.github.topi314.lavasrc:lavasrc-plugin:4.8.3
+          snapshot: false
+        - dependency: com.github.topi314.sponsorblock:sponsorblock-plugin:3.0.1
+          snapshot: false
+        - dependency: dev.lavalink.youtube:youtube-plugin:1.18.1
+          snapshot: false
+        - dependency: com.github.topi314.lavalyrics:lavalyrics-plugin:1.0.0
+          snapshot: false
+
+    pluginsDir: ./plugins
+    server:
+        bufferDurationMs: 400
+        filters:
+            channelMix: true
+            distortion: true
+            equalizer: true
+            karaoke: true
+            lowPass: true
+            rotation: true
+            timescale: true
+            tremolo: true
+            vibrato: true
+            volume: true
+        frameBufferDurationMs: 5000
+        gc-warnings: true
+        opusEncodingQuality: 10
+<span class="com">        # Must match NODE_1_PASSWORD in your bot's .env</span>
+        password: <mark>music-password</mark>
+        playerUpdateInterval: 5
+        resamplingQuality: HIGH
+        soundcloudSearchEnabled: true
+        sources:
+            bandcamp: true
+            http: true
+            local: false
+            mixer: true
+            nico: true
+            soundcloud: true
+            twitch: true
+            vimeo: true
+            youtube: false
+        trackStuckThresholdMs: 10000
+        useSeekGhosting: true
+<span class="com">        # Optional: a throwaway Google account for YouTube playback (avoid your personal one)</span>
+        youtubeConfig:
+            email: ""
+            password: ""
+        youtubePlaylistLoadLimit: 6
+        youtubeSearchEnabled: true
+logging:
+    file:
+        path: ./logs/
+    level:
+        lavalink: INFO
+        root: INFO
+    logback:
+        rollingpolicy:
+            max-file-size: 3GB
+            max-history: 30
+    request:
+        enabled: true
+        includeClientInfo: true
+        includeHeaders: false
+        includePayload: true
+        includeQueryString: true
+        maxPayloadLength: 10000
+metrics:
+    prometheus:
+        enabled: false
+        endpoint: /metrics
+plugins:
+    lavasrc:
+        applemusic:
+            albumLoadLimit: 6
+            countryCode: IN
+<span class="com">            # Get from an Apple Music web session (see lavasrc docs)</span>
+            mediaAPIToken: YOUR_APPLE_MUSIC_MEDIA_API_TOKEN
+            playlistLoadLimit: 6
+        deezer:
+<span class="com">            # Your Deezer browser session's "arl" cookie (see lavasrc docs)</span>
+            arl: YOUR_DEEZER_ARL_COOKIE
+            formats:
+                - FLAC
+                - MP3_320
+                - MP3_256
+                - MP3_128
+                - MP3_64
+                - AAC_64
+<span class="com">            # Public well-known constant — leave as is</span>
+            masterDecryptionKey: g4el58wc0zvf9na1
+        jiosaavn:
+            decryption:
+<span class="com">                # Public well-known constant — leave as is</span>
+                secretKey: "38346591"
+        lyrics-sources:
+            deezer: false
+            lrcLib: true
+            spotify: false
+            vkmusic: false
+            yandexmusic: false
+            youtube: true
+        providers:
+            - ytmsearch:%QUERY%
+            - dzsearch:%QUERY%
+            - jssearch:%QUERY%
+            - scsearch:%QUERY%
+            - ytsearch:%QUERY%
+            - spsearch:%QUERY%
+            - sprec:%QUERY%
+            - ymsearch:%QUERY%
+            - amsearch:%QUERY%
+        sources:
+            applemusic: false
+            deezer: false
+            jiosaavn: true
+            spotify: true
+            youtube: false
+        spotify:
+            albumLoadLimit: 6
+<span class="com">            # Create an app at https://developer.spotify.com/dashboard</span>
+            clientId: YOUR_SPOTIFY_CLIENT_ID
+            clientSecret: YOUR_SPOTIFY_CLIENT_SECRET
+            countryCode: IN
+            localFiles: false
+            playlistLoadLimit: 10
+            resolveArtistsInSearch: false
+    lavalyrics:
+        sources:
+            - youtube
+            - deezer
+
+    youtube:
+        allowDirectPlaylistIds: true
+        allowDirectVideoIds: true
+        allowSearch: true
+        clients:
+            - MUSIC
+            - ANDROID_VR
+            - WEB
+            - WEBEMBEDDED
+            - MWEB
+            - ANDROID_MUSIC
+            - IOS
+            - TV
+            - TVHTML5_SIMPLY
+        enabled: true
+        oauth:
+            enabled: true
+<span class="com">            # Generated on first run — see youtube-plugin OAuth docs</span>
+            refreshToken: ""
+        pot:
+            token: ""
+            visitorData: ""
+        remoteCipher:
+            url: https://cipher.kikkia.dev/
+            userAgent: your_service_name
+sentry:
+    dsn: ""
+    environment: ""
+server:
+<span class="com">    # 127.0.0.1 = only this machine. Use 0.0.0.0 if the bot runs on another one.</span>
+    address: 127.0.0.1
+    http2:
+        enabled: false
+<span class="com">    # Must match the port in NODE_1_URI in your bot's .env</span>
+    port: 1112</code></pre></figure>
+<p>Start it and leave the window open:</p>
+<pre><code>java -jar Lavalink.jar</code></pre>
+<p>It shows a link and a code for YouTube. Open the link and enter the code with a <strong>spare Google account</strong>, not your main one, because Google may close it. Then paste the token it prints into <code>refreshToken</code>, so it does not ask again.</p>
+<details><summary>Add Spotify</summary><div><p>Create a free app in the <a href="https://developer.spotify.com/dashboard">Spotify dashboard</a>. In <code>application.yml</code>, replace <code>YOUR_SPOTIFY_CLIENT_ID</code> and <code>YOUR_SPOTIFY_CLIENT_SECRET</code> with its two keys.</p></div></details>
+<details><summary>Add Deezer</summary><div><p>Replace <code>YOUR_DEEZER_ARL_COOKIE</code> with the <code>arl</code> login cookie from your own Deezer account, and treat it like a password. Then change both <code>deezer: false</code> lines to <code>true</code>.</p></div></details>
+<details><summary>Add Apple Music</summary><div><p>Replace <code>YOUR_APPLE_MUSIC_MEDIA_API_TOKEN</code> with your Apple Music API token. Then change <code>applemusic: false</code> to <code>true</code>.</p></div></details>
+
+</section><section class="step" id="s4"><h2><span class="num">5</span>Add your bot’s details</h2>
+<ol><li>In the <code>bots/bot1</code> folder, create a file named <code>.env</code> and paste all of this.</li>
+<li>Change the highlighted parts:<ul>
+<li><code>YOUR_DISCORD_USER_ID</code> on line 39: turn on Developer Mode in Discord’s Advanced settings, then right-click your name to copy your ID.</li>
+<li><code>music-password</code> on line 85: the same password as in step 4.</li>
+<li><code>YOUR_BOT_TOKEN_HERE</code> on line 109: the token from step 1.</li>
+<li><code>db-password</code> on lines 114 and 119: your password from step 3.</li></ul></li></ol>
+<figure class="full"><figcaption>bots/bot1/.env<small>129 lines</small></figcaption><pre><code tabindex="0" data-lenis-prevent><span class="com">#------------------------- BOT INFO ------------------------------</span>
+
+<span class="com"># Master on/off switch for THIS bot instance.</span>
+<span class="com"># The launcher skips any bot whose BOT_ENABLED is a falsy value.</span>
+<span class="com"># Off values (case-insensitive): 0 | false | no | off | disabled | (empty)</span>
+<span class="com"># Missing/anything else = ON. Flip this and restart the launcher to apply.</span>
+BOT_ENABLED = on
+
+PREFIX = "."
+
+<span class="com"># Max songs stored in each saved playlist (default 200)</span>
+PLAYLIST_MAX_SONGS = 200
+
+<span class="com"># Display name shown in embeds/messages</span>
+BOT_NAME = "My Music Bot"
+
+<span class="com"># Invite link to your support server</span>
+SUPPORT_SERVER_URL =
+
+<span class="com">#-------------------------- COLOUR PICKER --------------------------------</span>
+
+<span class="com"># Pick one hex code below (without #) or paste your own</span>
+<span class="com"># none   :  2b2d31</span>
+<span class="com"># blue   :  518FCB</span>
+<span class="com"># cyan   :  5CC9D6</span>
+<span class="com"># green  :  4A9D4E</span>
+<span class="com"># pink   :  E96391</span>
+<span class="com"># red    :  E44E4B</span>
+<span class="com"># yellow :  F7E753</span>
+<span class="com"># d pink :  e81e62</span>
+
+EMBED_COLOR = 5CC9D6
+
+<span class="com">#-------------------------- BOT CONTROLLERS --------------------------------</span>
+
+<span class="com"># ⚠️ opens hidden commands ( ☠️ DANGER ACCESS ) ‼️</span>
+<span class="com"># Comma-separated Discord user IDs of bot owners</span>
+<span class="com"># Get your user ID: Discord &gt; Settings &gt; Advanced &gt; Developer Mode ON &gt; right-click your name &gt; Copy ID</span>
+BOT_OWNER_IDS = <mark>YOUR_DISCORD_USER_ID</mark>
+
+<span class="com">#---------------------------- SUPPORT SERVER INFO ----------------------------</span>
+
+<span class="com"># ID of your support/main Discord server</span>
+<span class="com"># Right-click server name &gt; Copy Server ID</span>
+MAIN_SERVER = 0
+
+<span class="com"># Backup channel ID inside your support server</span>
+<span class="com"># Right-click channel name &gt; Copy Channel ID</span>
+BACKUP_CHANNEL_ID = 0
+
+<span class="com"># Blacklist log webhook — Server Settings &gt; Integrations &gt; Webhooks &gt; New Webhook</span>
+BLACKLIST_WEBHOOK_URL = 
+
+<span class="com">#-------------------------- LOGGING CONFIG --------------------------------</span>
+
+<span class="com"># Master switch — set to false to silence all log output</span>
+LOG_ENABLED = true
+
+<span class="com"># Minimum log level: DEBUG | INFO | WARNING | ERROR</span>
+LOG_LEVEL = INFO
+
+<span class="com"># Quick toggle for verbose debug output (overrides LOG_LEVEL → DEBUG)</span>
+LOG_DEBUG = false
+
+<span class="com"># Terminal output style: structured (coloured) | simple (plain) | json</span>
+LOG_FORMAT = structured
+
+<span class="com"># Write logs to a rotating file in addition to stdout</span>
+LOG_TO_FILE = true
+LOG_FILE_PATH = logs/bot.log
+
+<span class="com"># Rotation: max file size in bytes (10 MB default) and backup count</span>
+LOG_FILE_MAX_BYTES = 10485760
+LOG_FILE_BACKUP_COUNT = 5
+
+<span class="com"># Mask sensitive values in all log output</span>
+LOG_MASK_SENSITIVE = true
+LOG_SENSITIVE_KEYS = token,password,secret,key,auth,webhook
+
+<span class="com">#-------------------------- LAVALINK CONNECTION --------------------------------</span>
+
+<span class="com"># Self-host Lavalink: https://github.com/lavalink-devs/Lavalink</span>
+<span class="com"># Or use a public node (search "free lavalink nodes")</span>
+NODE_1_URI      = http://localhost:1112
+NODE_1_PASSWORD = <mark>music-password</mark>
+NODE_1_REGION   = us
+
+<span class="com"># Uncomment and fill to add a second node</span>
+<span class="com"># NODE_2_URI      = http://your-second-node:2333</span>
+<span class="com"># NODE_2_PASSWORD = youshallnotpass</span>
+<span class="com"># NODE_2_REGION   = eu</span>
+
+<span class="com"># Optional: search/track cache size (default 1024)</span>
+<span class="com"># CACHE_CAPACITY = 1024</span>
+
+<span class="com">#-------------------------- CLUSTER / SHARDING (optional) --------------------------------</span>
+
+<span class="com"># The launcher auto-shards based on guild count. Defaults work for most bots —</span>
+<span class="com"># only override if you know what you're doing.</span>
+<span class="com"># How many guilds one shard handles (default 1200)</span>
+<span class="com"># GUILDS_PER_SHARD = 1200</span>
+<span class="com"># How many shards run per cluster process (default 3)</span>
+<span class="com"># SHARDS_PER_CLUSTER = 3</span>
+
+<span class="com">#------------------------- BOT CONNECTION ------------------------------</span>
+
+<span class="com"># Discord bot token — Developer Portal &gt; Bot &gt; Reset Token</span>
+<span class="com"># ⚠️ Never share this with anyone</span>
+TOKEN = "<mark>YOUR_BOT_TOKEN_HERE</mark>"
+
+<span class="com">#------------------------- DATABASE CONNECTION ------------------------------</span>
+
+<span class="com"># PostgreSQL connection string</span>
+DATABASE_URL = "postgresql://mybot:<mark>db-password</mark>@localhost:5432/mybot"
+
+PG_HOST     = localhost
+PG_PORT     = 5432
+PG_USER     = mybot
+PG_PASSWORD = <mark>db-password</mark>
+PG_DATABASE = mybot
+
+<span class="com">#------------------------- SPOTIFY IMPORTS (optional) -----------------------</span>
+
+<span class="com"># Spotify app keys (developer.spotify.com/dashboard; the same pair as LavaSrc).</span>
+<span class="com"># Playlist imports read Spotify's embed page, which stops at 100 songs; only</span>
+<span class="com"># when a playlist hits that cap are these used to fetch the rest. Leave empty</span>
+<span class="com"># to keep imports at 100 songs.</span>
+SPOTIFY_CLIENT_ID     =
+SPOTIFY_CLIENT_SECRET =</code></pre></figure>
+<p>You can also change <code>PREFIX</code>, <code>BOT_NAME</code> and <code>EMBED_COLOR</code> here. The rest works as it is.</p>
+
+</section><section class="step" id="s5"><h2><span class="num">6</span>Start your bot</h2><p>Keep the music server running. In a second window, in the project folder, run:</p>
+<pre><code>python launcher.py</code></pre>
+<p>Join a voice channel and try <code>/play</code>. That’s it.</p>
+<details><summary>Use your own emojis</summary><div><p>If the player buttons look wrong, your bot cannot use the sample emojis. Upload your own to a server the bot is in, send <code>&#92;:name:</code> in Discord to get each code, and paste the codes into <code>bots/bot1/emojis.py</code>. The <a href="https://github.com/RevvLabs/Discord-Music-Bot/blob/main/bots/README.md">bot guide</a> has the details.</p></div></details>
+<details><summary>Run more than one bot</summary><div><p>Copy the folder, then give the copy its own token, database and <code>LOG_FILE_PATH</code>. All bots can share one music server.</p><pre><code>cp -r bots/bot1 bots/mynewbot</code></pre></div></details>
+
+</section><section class="step" id="s6"><h2><span class="num">?</span>Something not working?</h2>
+<details><summary>The music server closes right away</summary><div><p>Paste <code>application.yml</code> again without changing the spaces at the start of the lines. If you turned on Deezer or Apple Music, check their keys.</p></div></details>
+<details><summary>The bot is online but plays nothing</summary><div><p>Check that the music server is running, and that its password is the same in both files.</p></div></details>
+<details><summary>Most commands are missing</summary><div><p><code>BOT_OWNER_IDS</code> must be a number. If only the slash commands are missing, wait a few minutes or restart the bot.</p></div></details>
+<details><summary>YouTube never shows a code</summary><div><p>Set <code>refreshToken</code> to <code>""</code> and restart the music server.</p></div></details>
+<details><summary>“Improper token has been passed”</summary><div><p>Reset the token in the Developer Portal and update <code>TOKEN</code>.</p></div></details>
+<details><summary>“No bot directories with .env files found”</summary><div><p>The file must be named exactly <code>.env</code> and be inside <code>bots/bot1</code>.</p></div></details></section></div></div></main>
+<footer><div class="wrap"><a class="logo" href="index.html">Mewzik</a><a href="commands.html">Commands</a><a href="host.html">Hosting guide</a><a href="https://github.com/RevvLabs/Discord-Music-Bot">Source code</a><a href="https://github.com/RevvLabs/Discord-Music-Bot/issues">Report a problem</a><p>Free and open source under the MIT licence. Made by RevvLabs.</p></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script><script src="script.js"></script></body></html>
