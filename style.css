@@ -101,6 +101,11 @@ header a{color:var(--pale);text-decoration:none;font-weight:500;font-size:.97rem
 .more4 .said{justify-self:start;font-size:.87rem;padding:4px 11px}
 
 /* What runs where */
+.why{display:grid;grid-template-columns:1fr 1fr;gap:40px 64px;align-items:start;padding-bottom:112px}
+.why>div>p{max-width:480px;margin:20px 0 22px;color:var(--mute);font-size:1.08rem}
+.why a{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent);font-weight:600;text-decoration:none}.why a:hover{text-decoration:underline}.why a .icon{width:19px;height:19px}
+.why ul{margin:0;padding:0;list-style:none}.why li{padding:22px 0;border-top:1px solid var(--line)}.why li:first-child{padding-top:4px;border:0}.why li:last-child{padding-bottom:0}
+.why h3{margin-bottom:4px;font-size:1.28rem}.why li p{color:var(--mute)}
 .where{background:var(--deep);color:#fff}
 .where .wrap{padding-block:100px}
 .where .head p{color:var(--pale)}
@@ -220,7 +225,7 @@ input[type=search]::placeholder{color:var(--mute);opacity:1}input[type=search]:f
 .show,.maker{width:100%;max-width:520px;margin-inline:auto}.intro{align-self:start}
 .head,.tiles{grid-template-columns:minmax(0,1fr)}.head{align-items:start}
 .tile:first-child img{margin-top:26px}
-.does{padding-block:80px}.where .wrap{padding-block:76px}.path{padding-block:80px 140px}
+.does{padding-block:80px}.why{grid-template-columns:minmax(0,1fr);padding-bottom:80px}.where .wrap{padding-block:76px}.path{padding-block:80px 140px}
 .map{grid-template-columns:minmax(0,1fr)}.map>i{width:2px;height:36px;margin-inline:auto;background:var(--fill);animation:none}
 .path ol{grid-template-columns:repeat(2,minmax(0,1fr))}
 .steps{grid-template-columns:minmax(0,1fr)}.toc{display:none}
