@@ -27,6 +27,7 @@ with automatic sharding and clustering.
 - [🏗️ Architecture](#️-architecture)
 - [🗂️ Project Layout](#️-project-layout)
 - [🔐 Security Notes](#-security-notes)
+- [📄 License](#-license)
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
@@ -277,3 +278,11 @@ application.yml.example  Lavalink server config template
 
 - ❌ **Never commit** `.env` or `application.yml` — both are gitignored; ship the `.example` templates instead.
 - 🔑 `BOT_OWNER_IDS` grants access to owner commands **and jishaku** (code execution on the host) — keep it to yourself.
+
+<img src="docs/readme/divider.svg" alt="" width="100%">
+
+## 📄 License
+
+Code is released under the [MIT License](LICENSE). The fonts in `fonts/` are third-party and remain under their own licenses.
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [Security Policy](SECURITY.md).
